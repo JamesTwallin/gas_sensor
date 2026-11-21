@@ -99,8 +99,9 @@ with tooling holes and alignment marks for the assembly machine.
 1. **PCB:** upload `production/panel/gerbers.zip`. 2 layers, **1.6 mm** thick.
    Leave **Delivery Format at "Single PCB"**: the file already is the panel, so the
    quantity counts panels (minimum 5 = 30 blades of bare board). 0.15 mm track and
-   clearance, 0.45 mm vias with a 0.2 mm drill. Two of the vias sit in C1's pads:
-   choose JLC's filled and capped via-in-pad option, as for the board. JLC's check may
+   clearance, 0.45 mm vias with a 0.2 mm drill. No via sits in a pad (the first
+   order had vias in C1's and RT1's pads, which JLC flagged for starved joints; moved
+   2026-11-21), so no via filling is needed. JLC's check may
    flag the five pads for running up to the blade's edge: that is intended.
 2. **Assembly:** top side only, `production/panel/bom.csv` and
    `production/panel/cpl.csv`. Assemble **2 panels** (JLC's minimum) = 12 blades.
