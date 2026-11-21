@@ -1,12 +1,12 @@
 """Panelize the blade for JLCPCB assembly ("Panel by Customer").
 
-The blade (5.7 x 14.9 mm) is below JLC's minimum assembly size, and JLC's own
+The blade (7.0 x 14.9 mm) is below JLC's minimum assembly size, and JLC's own
 panel option only offers V-cut, which cannot follow the forked tip or the
 shoulders. So this script builds a 3 x 2 panel with KiKit: a 5 mm frame with
 tooling holes and fiducials, and mouse-bite tabs only on the straight body
 sides (between the fork and the shoulders). The tips, the slot and the foot
 stay clean, because a tab stub there would catch in the case slot or stop the
-shoulders sitting flat on rev E.
+shoulders sitting flat on the board.
 
 Run with KiCad's python (needs `python -m pip install kikit` there), after
 gen/export.py:
@@ -40,7 +40,7 @@ COLS, ROWS = 3, 2
 SPACE = 2.0       # mm between blades (and between blades and the frame)
 FRAME = 5.0       # mm frame width: JLC's minimum rail for assembly
 # One tab per long side, centred in the straight stretch of body side between
-# the bottom of the fork (y = 5.8) and the shoulders (y = 11.2). KiKit's
+# the bottom of the fork (y = 5.8) and the shoulders (y = 11.8). KiKit's
 # "fixed" tabs are centred on the board's bounding box (y = 7.45), which is
 # inside that stretch.
 TAB_W = 1.5
@@ -58,7 +58,7 @@ PRESET = {
     "tooling": {"type": "3hole", "hoffset": "2.5mm", "voffset": "2.5mm", "size": "1.152mm"},
     "fiducials": {"type": "3fid", "hoffset": "5mm", "voffset": "2.5mm",
                   "coppersize": "1mm", "opening": "2mm"},
-    "text": {"type": "simple", "text": "AIR BLADE A  3x2", "anchor": "mt",
+    "text": {"type": "simple", "text": "AIR BLADE  3x2", "anchor": "mt",
              "voffset": "2.5mm", "hjustify": "center", "vjustify": "center", "width": "1mm",
              "height": "1mm", "thickness": "0.15mm"},
     "post": {"millradius": "0.5mm"},
