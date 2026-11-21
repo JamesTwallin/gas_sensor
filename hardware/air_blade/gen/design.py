@@ -137,7 +137,7 @@ HIDE_REFS = True  # no room for reference designators
 
 PLACEMENT = {
     "U1": (4.15, 1.75, 90, "F"),
-    "C1": (4.15, 3.9, 90, "F"),
+    "C1": (4.15, 4.6, 90, "F"),  # far enough below U1 for C1's GND via above it
     "RT1": (1.3, 1.6, 90, "F"),  # board y 13.95, over the case's thermistor pocket
     "J1": (PAD_X[3], PAD_CENTRE_Y, 0, "F"),
 }
@@ -154,8 +154,11 @@ SILK_TEXT = [
 # Hand-routed, no pours. Thin (0.15 mm) tracks on the prongs, where copper would carry
 # the thermistor's heat away; 0.25 mm below y 6.6, inside the case. The SHT40's
 # footprint keeps tracks and vias off its body (Sensirion), so its supply pads link up
-# to vias just above it and SDA / SCL leave from the pads' outer ends; C1's pads drop
-# to B.Cu through vias in the pads (filled, as on the board). The pads are on F.Cu: GND,
+# to vias just above it and SDA / SCL leave from the pads' outer ends. No via sits in a
+# pad: open vias in pads drain the paste and starve the joint (JLC flagged C1 and RT1 on
+# the first order, 2026-11-21). C1's pads link on F.Cu to a via just above it (GND) and
+# just below it (3V3); RT1's GND pad links to a via under the part's body, between its
+# two pads, tented on both faces. The pads are on F.Cu: GND,
 # 3V3 and SCL come down B.Cu and up through a via each at y VIA_Y, just above their
 # pads. The pad order (TH_HOT, GND, 3V3, SCL, SDA from x 0.05) puts SCL left of SDA, the
 # reverse of the SHT40's pads, so SCL crosses under SDA through the via at (4.6, 7.5).
@@ -181,17 +184,20 @@ PREROUTE = [
     dict(net="GND", layer="B.Cu", width=W, pts=[(4.15, 3.42), (3.55, 3.42)]),
     dict(net="+3V3", layer="B.Cu", width=W, pts=[(4.55, 0.55), (4.75, 0.75), (4.75, 6.15)]),
     dict(net="+3V3", layer="B.Cu", width=T, pts=[(4.75, 6.15), (PAD_X[3], 8.05), (PAD_X[3], VIA_Y)]),
-    dict(net="+3V3", layer="B.Cu", width=W, pts=[(4.15, 4.38), (4.75, 4.38)]),
+    dict(net="+3V3", layer="B.Cu", width=W, pts=[(4.15, 5.75), (4.75, 5.75)]),
+    dict(net="GND", layer="F.Cu", width=W, pts=[(4.15, 3.42), (4.15, 4.12)]),    # C1 pad 2 up to its via
+    dict(net="+3V3", layer="F.Cu", width=W, pts=[(4.15, 5.08), (4.15, 5.75)]),   # C1 pad 1 down to its via
     # prong A (heated thermistor)
     dict(net="TH_HOT", layer="F.Cu", width=W, pts=[(1.3, 2.425), (1.3, 6.6)]),
     dict(net="TH_HOT", layer="F.Cu", width=T, pts=[(1.3, 6.6), (1.3, 10.1), (0.85, 10.55), (0.85, STEP_Y),
                                                    (PAD_X[1], STEP_Y), (PAD_X[1], PAD_TOP)]),
-    dict(net="GND", layer="B.Cu", width=W, pts=[(1.3, 0.775), (1.3, 6.6)]),
+    dict(net="GND", layer="F.Cu", width=W, pts=[(1.3, 0.775), (1.3, 1.6)]),     # RT1 pad 2 to the via under it
+    dict(net="GND", layer="B.Cu", width=W, pts=[(1.3, 1.6), (1.3, 6.6)]),
     dict(net="GND", layer="B.Cu", width=T, pts=[(1.3, 6.6), (1.3, 10.0), (PAD_X[2], 10.15)]),
 ]
 for _n in (2, 3, 4):  # up through a via and down F.Cu into the pad
     PREROUTE.append(dict(net=NETS[_n], layer="F.Cu", width=T, pts=[(PAD_X[_n], VIA_Y), (PAD_X[_n], PAD_TOP)]))
 PREROUTE_VIAS = [dict(net="GND", at=(3.75, 0.55)), dict(net="+3V3", at=(4.55, 0.55)),
-                 dict(net="GND", at=(4.15, 3.42)), dict(net="+3V3", at=(4.15, 4.38)),
-                 dict(net="SCL", at=(4.6, 7.5)), dict(net="GND", at=(1.3, 0.775))]
+                 dict(net="GND", at=(4.15, 3.42)), dict(net="+3V3", at=(4.15, 5.75)),
+                 dict(net="SCL", at=(4.6, 7.5)), dict(net="GND", at=(1.3, 1.6))]
 PREROUTE_VIAS += [dict(net=NETS[n], at=(PAD_X[n], VIA_Y)) for n in (2, 3, 4)]

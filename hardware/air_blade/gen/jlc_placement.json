@@ -17,7 +17,7 @@
  },
  "C1": {
   "x": 4.15,
-  "y": 3.9,
+  "y": 4.6,
   "rot": 90,
   "matched": 2,
   "same_number": 2,
@@ -27,7 +27,7 @@
   "lcsc": "C1525",
   "lcsc_footprint": "C0402",
   "kicad_x": 4.15,
-  "kicad_y": 3.9,
+  "kicad_y": 4.6,
   "kicad_rot": 90.0,
   "ok": true
  },
