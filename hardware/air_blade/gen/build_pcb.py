@@ -1,4 +1,4 @@
-"""Generate the air blade's .kicad_pcb from design.py (copied from rev E's gen/,
+"""Generate the air blade's .kicad_pcb from design.py (copied from the board's gen/,
 plus a polygon outline and a board thickness from design.py).
 
 Loads every footprint, assigns pad nets from the same pin->net map the
@@ -60,7 +60,7 @@ def write_project():
                          "silk_text_thickness": 0.12},
             "rules": {"min_clearance": rules["min_clearance"], "min_track_width": rules["min_track"],
                       "min_via_diameter": rules["min_via_d"], "min_through_hole_diameter": rules["min_drill"],
-                      "min_via_annular_width": rules["min_annular"], "min_copper_edge_clearance": 0.3,
+                      "min_via_annular_width": rules["min_annular"], "min_copper_edge_clearance": rules.get("copper_edge", 0.3),
                       "min_hole_clearance": 0.2, "min_hole_to_hole": 0.25,
                       "min_silk_clearance": 0.0, "min_text_height": 0.6, "min_text_thickness": 0.08,
                       "min_microvia_diameter": 0.2, "min_microvia_drill": 0.1,
@@ -82,6 +82,9 @@ def write_project():
     }
     with open(os.path.join(PROJECT_DIR, design.PROJECT + ".kicad_pro"), "w") as f:
         json.dump(pro, f, indent=2)
+    if getattr(design, "DRU", None):  # custom rules, e.g. pads allowed up to an edge
+        with open(os.path.join(PROJECT_DIR, design.PROJECT + ".kicad_dru"), "w", newline="\n") as f:
+            f.write(design.DRU)
 
 
 def rounded_rect(board, x0, y0, x1, y1, r, layer, notches=()):
@@ -270,11 +273,40 @@ def main():
         board.Add(via)
 
     add_silk(board)
+    check_orientation(board)
 
     out = os.path.join(PROJECT_DIR, design.PROJECT + ".kicad_pcb")
     board.Save(out)
     write_project()  # after Save, which rewrites the .kicad_pro with defaults
     print(f"wrote {out}: {len(board.GetFootprints())} footprints, {len(nets)} nets")
+
+
+def check_orientation(board):
+    """The first batch was drawn mirror-image (archive/air_blade_first_batch): soldered on,
+    it put GND on SCL. Seen from the parts side (F.Cu, the side KiCad draws x-right), pad 1
+    (the heated thermistor) must be the leftmost of J1's pads, the thermistor RT1 left of
+    the SHT40 U1, and every part on F.Cu. See ORIENTATION in design.py."""
+    fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    pads = {}
+    for p in fps["J1"].Pads():
+        pads.setdefault(p.GetNumber(), []).append(p)
+
+    def x(n):
+        return min(pcbnew.ToMM(p.GetPosition().x) for p in pads[n])
+
+    problems = []
+    if not (x("1") < x("2") < x("3") < x("4") < x("5")):
+        problems.append("J1's pads do not run 1..5 left to right")
+    if pads["1"][0].GetNetname() != "/TH_HOT":
+        problems.append(f"J1 pad 1 is {pads['1'][0].GetNetname()}, not /TH_HOT")
+    if fps["RT1"].GetPosition().x >= fps["U1"].GetPosition().x:
+        problems.append("the thermistor RT1 is not left of the SHT40 U1")
+    for ref, fp in fps.items():
+        if fp.GetLayer() != pcbnew.F_Cu:
+            problems.append(f"{ref} is on the back")
+    if problems:
+        raise SystemExit("MIRRORED? " + "; ".join(problems))
+    print("orientation OK: pad 1 (TH_HOT) and the thermistor prong are on the left, seen from the parts side")
 
 
 def apply_attrs(fp, part):
