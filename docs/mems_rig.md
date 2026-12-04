@@ -232,26 +232,27 @@ detects at least as many passes as the TGS2611.
 
 ## First results: kitchen test, 2 December 2026
 
-The first rig was tested indoors with all four gas sensors and the air blade
-fitted. The MEMS warm-up was 3 minutes. Over about 4.5 minutes it was given six
-short whiffs of unlit gas from a hob, plus one of human gas.
+The first rig was tested indoors, with all four gas sensors and the air blade
+fitted. The MEMS sensors warmed up for 3 minutes first. Over about 4.5 minutes
+the rig was given six short whiffs of unlit gas from a cooker hob, and one whiff
+of a different gas that contains hydrogen.
 
-- **The 37BPM caught all seven whiffs.** Its reading peaked 0.5 to 3 seconds after
-  each whiff began, against 8 to 12 seconds for the TGS2611, and was back to normal
-  in about 10 seconds.
-- **It caught one hob whiff that the TGS2611 missed.**
-- **The MiCS-5524 hardly noticed the hob gas** but jumped about 50 times on the
-  human gas, which contains hydrogen. Comparing the two MEMS sensors may therefore
-  help tell a gas leak from sewer gas or exhaust.
-- **The 37BPM's reading tops out at about 3,050 mV.** The strongest whiff hit that
-  limit.
-- **Two small bumps on the 37BPM (130 to 350 mV) had no Figaro response.** Their
-  cause is unknown. Airflow or temperature are the likely suspects, and that is
-  the kind of false alarm the outdoor survey has to measure.
+- **The cheap methane sensor (37BPM) caught all seven whiffs.** It reacted within
+  0.5 to 3 seconds. The Figaro methane sensor (TGS2611) took 8 to 12 seconds. The
+  37BPM was back to normal about 10 seconds later.
+- **It caught one hob whiff that the Figaro missed.**
+- **The other cheap sensor (MiCS-5524) hardly noticed the hob gas,** but its
+  reading jumped about 50 times on the hydrogen gas. So comparing the two cheap
+  sensors may help tell a gas leak apart from sewer smells or exhaust.
+- **The 37BPM's reading has a ceiling.** It can't go above about 3,050 mV, and the
+  strongest whiff reached it.
+- **The 37BPM twice rose a little when the Figaros didn't.** We don't know why yet.
+  A change in airflow or temperature is the likely cause. False alarms like this
+  are one of the things the outdoor survey has to measure.
 
-This is encouraging but it is a kitchen test. It does not show how the sensors do
-at the low levels found outdoors (a few ppm), at speed, or against the LI-COR
-analyser. The survey above is still what decides.
+This is a good start, but it was a kitchen test with strong whiffs. It doesn't
+show how the sensors cope with the weak traces of gas found outdoors, at driving
+speed, or next to the LI-COR analyser. The outdoor survey above still decides.
 
 ## What it costs
 
