@@ -21,9 +21,29 @@ flammable gas can build up, such as well pads, tank batteries or compressor
 stations. Use it from public roads, footpaths or the fence line.
 
 <p align="center">
-  <img src="hardware/board/preview/render_top.png" alt="Picture of the circuit board. The two round sensor positions are on the right-hand edge." height="300">
-  <img src="hardware/enclosure/build/assembly.png" alt="Picture of the 3D-printed case with the board and battery inside." height="300">
+  <img src="hardware/board_mems/preview/render_iso.png" alt="Picture of the circuit board. The two round Figaro sensor positions and the two notches for the plug-in blades are on the right-hand end." height="260">
+  <img src="hardware/mems_blade/preview/render_iso.png" alt="Picture of the MEMS blade: a small plug-in board carrying the two cheap gas sensors." height="260">
+  <img src="hardware/enclosure/build/assembly.png" alt="Picture of the 3D-printed case, opened up, with the board and battery inside." height="260">
 </p>
+<p align="center"><em>The board, the MEMS blade with its two cheap sensors, and the printed case.</em></p>
+
+## Headlines (December 2026)
+
+- **It finds real leaks.** On drives and walks it has picked out leaks from the
+  road, including one that nobody had reported.
+- **Its readings have been checked against a laboratory instrument.** On
+  23 November 2026 one unit was tested next to a LI-COR methane analyser. Its
+  rough ppm figure was usually within about 40% of the LI-COR's (more below).
+- **A £2 sensor looks as good as a £23 one, so far.** The new MEMS rig carries
+  cheap chip sensors alongside the Figaro sensors. In a kitchen test on
+  2 December 2026 the £2 methane sensor caught every whiff of gas, and reacted
+  three to four times faster than the Figaro. It still needs testing outdoors.
+- **It could cost under £20 a unit at volume.** With only the cheap sensors, a
+  complete unit costs about £80 to make two of, and an estimated £18 each for 500
+  (see [What it costs](#what-it-costs)).
+- **The new plug-in boards are made and working.** Both have since been given a
+  longer tab so they are easier to solder, and the case has bigger openings so
+  they slide in easily.
 
 ## The board
 
@@ -52,6 +72,17 @@ see whether the cheap ones are good enough.
   seconds; the Figaro took 8 to 12 seconds.
 - It has not been tested outdoors or against the laboratory analyser yet. The
   full story is in [docs/mems_rig.md](docs/mems_rig.md).
+
+<p align="center">
+  <img src="docs/images/mems_kitchen_test.png" alt="Chart of the kitchen test. Top: the Figaro methane sensor and the cheap 37BPM methane sensor. The cheap sensor jumps sharply at every whiff of gas, a few seconds before the Figaro's slower rise. Bottom: the Figaro LP-gas sensor and the cheap MiCS-5524, which barely moves for the hob gas but jumps hugely for the other gas." width="800">
+</p>
+
+In the chart, each dashed line is a whiff of gas. The cheap methane sensor
+(purple, top) jumps the moment gas arrives and drops back within seconds. The
+Figaro (blue) rises more slowly and takes minutes to settle. The cheap MiCS-5524
+(pink, bottom) barely moves for gas from the hob, but jumps for the other gas,
+which contains hydrogen. That difference could help tell a gas leak apart from
+sewer smells or exhaust.
 
 Older designs (the first prototype, earlier boards and cases) are in
 [archive/](archive/), for reference only.
@@ -134,6 +165,15 @@ uses the results to turn the sensor readings into ppm.
 - It can't see methane below about 3 ppm with the LP-gas sensor, or about 10 ppm
   with the methane sensor. Normal outdoor air has about 2 ppm.
 - Only one unit was tested, so treat the numbers as a guide.
+
+<p align="center">
+  <img src="docs/images/licor_check.png" alt="Chart comparing the detector with the LI-COR on a walk and a drive. The detector's LP-gas sensor line follows the LI-COR's line closely through the clouds of gas, and both sit near 2 ppm in clean air. The methane sensor's line is faded below 10 ppm, where it is not reliable." width="800">
+</p>
+
+In the chart, the black line is the LI-COR and the orange line is the detector's
+LP-gas sensor. On the walk (top) and the drive (bottom) they rise and fall
+together. The blue line is the detector's methane sensor. It is faded below
+10 ppm, where it can't be trusted.
 
 The script that worked this out is [tools/licor_cal.py](tools/licor_cal.py).
 
