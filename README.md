@@ -27,14 +27,14 @@ stations. Use it from public roads, footpaths or the fence line.
 
 ## The board
 
-There is one board: [hardware/board](hardware/board/), 66 × 36 mm. It has been
+The main board is [hardware/board](hardware/board/), 66 × 36 mm. It has been
 made by JLCPCB and works (October 2026). Order it with the files in
 [hardware/board/production](hardware/board/production/).
 
 The **air blade** ([hardware/air_blade](hardware/air_blade/)) is a tiny plug-in
 board that measures airflow and the outside air's temperature and humidity. It
-stands in a notch in the board's end and solders to the ends of the board's J3
-pads, top and bottom. The board works without it.
+stands in a notch at the end of the board and is soldered to a row of pads
+there, on the top and the bottom. The board works without it.
 - An earlier, smaller version is fitted to two boards and works.
 - The current version (wider pads, soldered on both sides of the board) was made
   in November 2026. Its tab was too short to solder well underneath, so on
@@ -42,13 +42,14 @@ pads, top and bottom. The board works without it.
 
 [hardware/board_mems](hardware/board_mems/) is the **MEMS rig**: the same board
 with a second plug-in, the **MEMS blade**
-([hardware/mems_blade](hardware/mems_blade/)), carrying two cheap MEMS gas
-sensors. It lets the cheap sensors and the Figaro sensors sniff the same air, to
+([hardware/mems_blade](hardware/mems_blade/)). It carries two cheap gas sensors
+made as tiny chips (MEMS sensors), costing a few pounds instead of about £23
+each. The cheap sensors and the Figaro sensors breathe the same air, so you can
 see whether the cheap ones are good enough.
 - The first rig was built and tested on 2 December 2026. In a kitchen test the
-  £2 methane sensor (Saiya SY-CH4-37BPM) caught every whiff of gas from a hob,
-  including one the Figaro methane sensor missed. It reacted in 0.5 to 3 seconds,
-  against 8 to 12 seconds for the Figaro.
+  £2 methane sensor (Saiya SY-CH4-37BPM) caught every whiff of gas from a cooker
+  hob, including one the Figaro methane sensor missed. It reacted in 0.5 to 3
+  seconds; the Figaro took 8 to 12 seconds.
 - It has not been tested outdoors or against the laboratory analyser yet. The
   full story is in [docs/mems_rig.md](docs/mems_rig.md).
 
@@ -67,7 +68,7 @@ Older designs (the first prototype, earlier boards and cases) are in
 | Android phone | | For the app. An iPhone works only if you build the app yourself. |
 | Case (optional) | 3D-print it from [hardware/enclosure](hardware/enclosure/) | Also needs four M2 × 8 mm and two M2 × 5 mm self-tapping screws. |
 
-The two sensors together cost roughly $25–30. Not every electronics shop stocks
+The two sensors cost about £23 each. Not every electronics shop stocks
 them, so use the part names above when searching.
 
 **Battery wires.** Batteries with the same plug are not all wired the same way
@@ -124,16 +125,17 @@ not look at how high the reading is. It looks at how fast the reading is
 *changing*. Walking into a patch of gas makes the reading shoot up within a
 second or two, and the app flags that moment.
 
-The app also shows a rough methane level in parts per million. On 23 November
-2026 one unit was tested next to a LI-COR laboratory methane analyser, with gas
-bags of known strength and on a walk and a drive through real plumes. The app
-uses that test to turn the sensor readings into ppm.
-- On the drive it was usually within about 1.4 times the analyser's figure.
-- It cannot see methane below about 3 ppm (the LP-gas sensor) or about 10 ppm (the
-  methane sensor). Normal outdoor air is about 2 ppm.
-- It was tested on one unit only, so treat the numbers as a guide.
+The app also shows a rough methane level in parts per million (ppm). To get
+that, on 23 November 2026 one unit was tested next to a LI-COR, a laboratory
+instrument that measures methane accurately. It sniffed bags of gas of known
+strength, then went on a walk and a drive through real clouds of gas. The app
+uses the results to turn the sensor readings into ppm.
+- On the drive, its figure was usually within about 40% of the LI-COR's.
+- It can't see methane below about 3 ppm with the LP-gas sensor, or about 10 ppm
+  with the methane sensor. Normal outdoor air has about 2 ppm.
+- Only one unit was tested, so treat the numbers as a guide.
 
-The script that does the fitting is [tools/licor_cal.py](tools/licor_cal.py).
+The script that worked this out is [tools/licor_cal.py](tools/licor_cal.py).
 
 More detail, for those who want it:
 
