@@ -1,0 +1,4 @@
+(version 1)
+(rule "copper to the edge"
+  (condition "!A.memberOfFootprint('J1') && !B.memberOfFootprint('J1')")
+  (constraint edge_clearance (min 0.2)))

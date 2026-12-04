@@ -42,6 +42,7 @@ import type { AppSettings } from './core/settings';
 import { bleAvailable, scanForSensors, type ScanHandle } from './services/ble';
 import { BleDeviceLink } from './services/bleDevice';
 import { BridgeDeviceLink } from './services/bridgeDevice';
+import { FieldEstimator, NO_ESTIMATE, type FieldEstimate } from './core/fieldCal';
 import { loadCalibration, saveCalibration } from './services/calibrationStore';
 import type { DeviceLink, LinkHandlers, LinkStatus, ScannedDevice } from './services/device';
 import { GpsService, type GpsStatus } from './services/gps';
@@ -82,8 +83,10 @@ export interface UiState {
    * null on boards without Gas2. No ppm: there is no calibration for these.
    */
   lastMems: { gas2: Gas2; reading: MemsReading } | null;
-  /** Datasheet-curve concentration estimates (core/ppm.ts). */
+  /** Datasheet-curve concentration estimates (core/ppm.ts). Written to the CSV; not shown. */
   lastPpm: { ch4: number | null; lpg: number | null };
+  /** Methane from the 23 Nov 2026 field calibration of unit cc69 (core/fieldCal.ts): the Live page figure. */
+  fieldPpm: FieldEstimate;
   /** Ro calibration for the connected board (datasheet-typical Ro where null). */
   calibration: Calibration;
   /** Spike detector (core/spike.ts): latest per-channel result and the last burst. */
@@ -159,8 +162,12 @@ export class AppController {
   private pendingRow: { seq: number; row: CsvRowInput } | null = null;
   /** This link has sent at least one Gas2 packet (rev F). */
   private gas2Seen = false;
+  /** seq of the newest chart point, so its Gas2 packet can add the MEMS traces to it. */
+  private chartSeq: number | null = null;
   private lastLedKey = '';
   private spike = { ch4: new SpikeDetector(), lpg: new SpikeDetector() };
+  /** Field-calibrated methane estimate (core/fieldCal.ts). */
+  private field = new FieldEstimator();
   /** Device ms of the last sample flagged per channel, for burst grouping. */
   private lastSpikeT = { ch4: -Infinity, lpg: -Infinity };
   private frame: number | null = null;
@@ -196,6 +203,7 @@ export class AppController {
       lastRs: { ch4: null, lpg: null },
       lastMems: null,
       lastPpm: { ch4: null, lpg: null },
+      fieldPpm: NO_ESTIMATE,
       calibration: { ...NO_CALIBRATION },
       spikes: IDLE_SPIKES,
       droppedPackets: 0,
@@ -306,6 +314,7 @@ export class AppController {
   private onLinkReady = (): void => {
     this.lastLedKey = ''; // resend LED state after every (re)connect
     this.lastSeq = null;
+    this.field.reset();
     this.lastAnalysis = null;
     this.pendingEvent = null;
     this.flushPendingRow();
@@ -459,6 +468,11 @@ export class AppController {
     // already shows; no toast, it fired on every bench reflash and power cycle.
     if (out.rebooted) this.chart.clear();
 
+    // Field-calibrated methane: only while the heaters are warm and running.
+    if (out.rebooted || out.state !== 'RUNNING') this.field.reset();
+    const fieldPpm =
+      out.state === 'RUNNING' ? this.field.push(s.msSinceBoot / 1000, rs.ch4, rs.lpg, s.tempC, s.humidityPct) : NO_ESTIMATE;
+
     // The slope is computed whenever the heaters are on, so the trace is never
     // blank, but a sample only counts as a spike once the warm-up is over: a
     // cold element ramps steeply for minutes and would flag the whole time.
@@ -502,12 +516,14 @@ export class AppController {
     }
     const spikeText = sp.ch4.spike && sp.lpg.spike ? 'CH4+LPG' : sp.ch4.spike ? 'CH4' : sp.lpg.spike ? 'LPG' : '';
 
+    this.chartSeq = s.seq;
     this.chart.push({
       t: s.msSinceBoot,
       ch4: ch4Mv,
       lpg: lpgMv,
       ch4Slope: sp.ch4.slopeMvPerS,
       lpgSlope: sp.lpg.slopeMvPerS,
+      ppm: fieldPpm.best,
     });
 
     if (this.recorder.recording) {
@@ -557,6 +573,7 @@ export class AppController {
         lastOut: out,
         lastRs: rs,
         lastPpm: ppm,
+        fieldPpm,
         spikes,
         droppedPackets: dropped,
         recRows: this.recorder.rows,
@@ -585,7 +602,17 @@ export class AppController {
     } else {
       this.flushPendingRow();
     }
-    this.patch({ lastMems: mems, recRows: this.recorder.rows }, false);
+    // The Gas2 packet follows its Sample: put the MEMS VRLs on that chart point.
+    const last = this.chart.last;
+    const charted = last !== null && this.chartSeq === g.seq;
+    if (charted) {
+      last.memsA = mems.reading.a.voutMv;
+      last.memsB = mems.reading.b.voutMv;
+    }
+    this.patch(
+      { lastMems: mems, recRows: this.recorder.rows, ...(charted ? { chartTick: this.state.chartTick + 1 } : {}) },
+      false,
+    );
   }
 
   /** Write a row still waiting for its Gas2 packet, with the MEMS cells blank. */
@@ -601,6 +628,16 @@ export class AppController {
   }
 
   // ------------------------------------------------------------ calibration
+  /** "The air here is clean": put the field calibration's clean-air level at the current reading. */
+  setCleanAir(): void {
+    if (this.field.setCleanAirNow()) {
+      this.patch({ fieldPpm: { ...this.state.fieldPpm, lpg: 2.2, ch4: 2.2, best: 2.2, bestFrom: 'lpg' } });
+      this.toast('Clean-air level set');
+    } else {
+      this.toast('Wait for a reading first');
+    }
+  }
+
   /**
    * Take Ro for one channel from the current reading, given the concentration
    * the sensor is sitting in right now. Stored per board name.
@@ -713,6 +750,12 @@ export class AppController {
   async shareSurvey(name: string): Promise<void> {
     if (name === this.recorder.fileName) await this.recorder.flush();
     await Recorder.share(name);
+  }
+
+  /** Several surveys at once, as one zip (one survey is shared as its CSV). */
+  async shareSurveys(names: string[]): Promise<void> {
+    if (this.recorder.fileName && names.includes(this.recorder.fileName)) await this.recorder.flush();
+    await Recorder.shareMany(names);
   }
 
   async deleteSurvey(name: string): Promise<void> {

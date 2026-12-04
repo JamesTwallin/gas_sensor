@@ -12,11 +12,14 @@ import {
   DEFAULT_LAYOUT,
   DEFAULT_RANGE_FLOOR_MV,
   buildLiveChart,
+  buildPpmChart,
+  buildPpmOverview,
   buildSlopeChart,
   buildSlopeOverview,
   type ChartFrame,
   type ChartLayout,
   type Series,
+  type TraceSeries,
   type SlopeChart as SlopeGeometry,
   type XY,
 } from './chartPaths';
@@ -107,8 +110,8 @@ interface ChartProps {
   theme: Theme;
 }
 
-/** The VRL trace: context for the slope chart above it. */
-export function LiveChart({ points, now, spanMs, height, series, theme }: ChartProps) {
+/** The VRL trace: context for the slope chart above it, and the MEMS blade's channels. */
+export function LiveChart({ points, now, spanMs, height, series, theme }: Omit<ChartProps, 'series'> & { series: TraceSeries }) {
   const [width, onLayout] = useMeasuredWidth();
   if (width <= 0) return <View style={{ width: '100%', height }} onLayout={onLayout} />;
   const layout: ChartLayout = { width, height, ...DEFAULT_LAYOUT };
@@ -132,6 +135,36 @@ export function LiveChart({ points, now, spanMs, height, series, theme }: ChartP
           <Path key={`l${i}`} d={d} stroke={colour} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" fill="none" />
         ))}
         <EndMarker at={c.end} colour={colour} surface={theme.surface} />
+      </Svg>
+    </View>
+  );
+}
+
+/** The field-calibrated methane estimate, ppm, on the even-then-logarithmic axis (ui/chartPaths.ts). */
+export function PpmChart({ points, now, spanMs, height, theme, overview }: Omit<ChartProps, 'series'> & { overview?: boolean }) {
+  const [width, onLayout] = useMeasuredWidth();
+  if (width <= 0) return <View style={{ width: '100%', height }} onLayout={onLayout} />;
+  const layout: ChartLayout = { width, height, ...DEFAULT_LAYOUT };
+  const c = (overview ? buildPpmOverview : buildPpmChart)(points, now, spanMs, layout);
+  const colour = theme.ch4;
+  const washId = overview ? 'wash-ppm-overview' : 'wash-ppm';
+  return (
+    <View style={{ width: '100%', height }} onLayout={onLayout}>
+      <Svg width={width} height={height}>
+        <Defs>
+          <LinearGradient id={washId} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={colour} stopOpacity={0.32} />
+            <Stop offset="1" stopColor={colour} stopOpacity={0.02} />
+          </LinearGradient>
+        </Defs>
+        <Frame frame={c} layout={layout} theme={theme} />
+        {c.areas.map((d, i) => (
+          <Path key={`a${i}`} d={d} fill={`url(#${washId})`} />
+        ))}
+        {c.lines.map((d, i) => (
+          <Path key={`l${i}`} d={d} stroke={colour} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" fill="none" />
+        ))}
+        {!overview && <EndMarker at={c.end} colour={colour} surface={theme.surface} />}
       </Svg>
     </View>
   );

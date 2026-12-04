@@ -187,11 +187,18 @@ def main():
         if z["name"] not in have:
             build_pcb.poly_zone(board, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z["layers"],
                                 net=board.FindNet("/" + z["net"]), name=z["name"])
-    # Freerouting occasionally leaves sub-minimum-width slivers on pour nets; drop them.
+    # Freerouting sometimes necks a track down below the minimum width (0.112 mm tracks on
+    # the MEMS blade, 2026-11-04). They are real connections, not slivers: widen each to
+    # its net class's width (DRC then checks the clearance).
     min_w = mm(design.RULES["min_track"])
-    for t in list(board.GetTracks()):
+    widths = {n: nc["track"] for nc in getattr(design, "NETCLASSES", {}).values() for n in nc["nets"]}
+    for t in board.GetTracks():
         if t.GetClass() == "PCB_TRACK" and t.GetWidth() < min_w and not t.IsLocked():
-            board.Remove(t)
+            w = widths.get(t.GetNetname().lstrip("/"), design.RULES["track"])
+            a, c = t.GetStart(), t.GetEnd()
+            print(f"  widened a {pcbnew.ToMM(t.GetWidth()):.3f} mm {t.GetNetname()} track on"
+                  f" {board.GetLayerName(t.GetLayer())} at ({pcbnew.ToMM(a.x):.2f}, {pcbnew.ToMM(a.y):.2f}) to {w}")
+            t.SetWidth(mm(w))
     stitch(board)
     for _ in range(3):
         pcbnew.ZONE_FILLER(board).Fill(board.Zones())

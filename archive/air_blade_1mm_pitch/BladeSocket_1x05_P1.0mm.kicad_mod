@@ -3,7 +3,7 @@
 	(generator "pcbnew")
 	(generator_version "9.0")
 	(layer "F.Cu")
-	(descr "Socket pads for the air blade (hardware/air_blade): five SMD pads beside a board-edge notch; the blade's foot pads solder to them at a right angle")
+	(descr "Socket pads for the air blade (hardware/air_blade): five SMD pads running right to a board-edge notch, so the blade standing in the notch solders to their ends")
 	(tags "air blade edge solder")
 	(property "Reference" "REF**"
 		(at -1.4 -2.6 0)

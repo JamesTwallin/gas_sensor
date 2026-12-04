@@ -592,15 +592,15 @@
   "ok": true
  },
  "D1": {
-  "x": 25.005,
+  "x": 25.0,
   "y": 2.6,
   "rot": 0,
   "matched": 4,
   "same_number": 4,
-  "mean_err": 0.05,
+  "mean_err": 0.055,
   "lcsc_pads": 4,
   "board_pads": 4,
-  "lcsc": "C52917434",
+  "lcsc": "C55109522",
   "lcsc_footprint": "LED-SMD_4P-L2.2-W2.0-P1.00_WS2815C-2020-4P",
   "kicad_x": 25.0,
   "kicad_y": 2.6,

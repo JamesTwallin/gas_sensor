@@ -211,6 +211,7 @@ class _Channel:
         self.base = 0.0
         self.freeze_s = 0.0
         self.res_ref = 0.0
+        self.raw_ref = 0.0
         self.ring = np.zeros(cfg["ANOM_SIGMA_N"])
         self.ring_head = 0
         self.ring_count = 0
@@ -519,7 +520,15 @@ class Detector:
             if hp_tau > 0:
                 res = model_res - ch.res_ref
             sig = ch.sigma
-            exceed = c_ready and res > k_on * sig
+            # Gas raises the reading itself. A residual that comes mostly from the
+            # prediction moving (the model overshooting a temperature step) is not gas:
+            # the reading's own short-timescale rise must carry RAW_FRAC of it.
+            raw = target - ch.raw_ref if hp_tau > 0 else target
+            raw_frac = c.get("ANOM_RAW_FRAC", 0.0)
+            gas_like = raw_frac <= 0 or raw > raw_frac * res
+            exceed = c_ready and res > k_on * sig and gas_like
+            if c_ready and res > k_on * sig and not gas_like:
+                out["suppressed"] = True     # the gate blocked what would have been a detection
 
             if exceed and not suppressed:
                 if not ch.in_run:
@@ -537,12 +546,13 @@ class Detector:
                 ch.lead_cross_ms = t
             ch.above_lead = above
 
-            hold = exceed or ch.active or (c_ready and res > self.k_hold[k] * sig)
+            hold = exceed or ch.active or (c_ready and gas_like and res > self.k_hold[k] * sig)
             learn = True
             if not hold:
                 ch.base += alpha(dt_c, c["ANOM_TAU_BASE_S"]) * (gas[k] - ch.base)
                 if hp_tau > 0:
                     ch.res_ref += alpha(dt_c, hp_tau) * (model_res - ch.res_ref)
+                    ch.raw_ref += alpha(dt_c, hp_tau) * (target - ch.raw_ref)
                 ch.freeze_s = 0.0
             else:
                 ch.freeze_s += dt_c
@@ -550,6 +560,7 @@ class Detector:
                     ch.base += alpha(dt_c, c["ANOM_TAU_RESUME_S"]) * (gas[k] - ch.base)
                     if hp_tau > 0:
                         ch.res_ref += alpha(dt_c, c["ANOM_TAU_RESUME_S"]) * (model_res - ch.res_ref)
+                        ch.raw_ref += alpha(dt_c, c["ANOM_TAU_RESUME_S"]) * (target - ch.raw_ref)
                 else:
                     learn = False
             if learn:

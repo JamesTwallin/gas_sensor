@@ -115,12 +115,28 @@
 #define ANOM_K_HOLD_CH { 10.0, 10.0, 10.0, 10.0 }
 #endif
 
+// ---- Raw-rise gate ----------------------------------------------------------------
+// Gas raises the reading itself. After a temperature step the conditions model can
+// overshoot and leave a large residual while the reading stays flat or falls. So a
+// residual only counts when the reading's own rise (on the same short timescale as
+// the residual) is at least this fraction of it. 0 = off.
+// Measured 23 Nov 2026 against a LI-COR and over the 23 surveys to that date: at 0.5
+// every confirmed plume passes (reading rise 0.96 to 1.13 of the residual) and the
+// known thermal false alarms are blocked (-0.1 to 0.4). 0.3 lets one back in.
+#ifndef ANOM_RAW_FRAC
+#define ANOM_RAW_FRAC 0.5
+#endif
+
 // ---- Suppression after temperature or humidity steps ----------------------------
 // |dT/dt| or |d(abs humidity)/dt| over the rate window above these blocks new
 // detections for SUPPRESS_S. Being stationary never suppresses anything.
+// OFF (SUPPRESS_S 0) since 23 Nov 2026: the air blade reads outside air, which
+// crosses these rates most of the time, so suppression covered 48 to 100 % of every
+// survey with a blade and hid every plume on the LI-COR day. The raw-rise gate above
+// does its job without blinding the detector. To bring it back, set SUPPRESS_S > 0.
 #define ANOM_STEP_T_RATE 0.06
 #define ANOM_STEP_AH_RATE 0.06
-#define ANOM_SUPPRESS_S 30.0
+#define ANOM_SUPPRESS_S 0.0
 
 // ---- Event fingerprint and classification ----------------------------------------
 // Events open and close on the Figaro channels (0 and 1) only. MEMS channels raise

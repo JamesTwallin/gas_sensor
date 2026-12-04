@@ -72,6 +72,8 @@ class Survey:
     # out of fitting, of false-alarm counts and of synthetic-plume injection.
     leak_utc: list = field(default_factory=list)
     leak_ms: list = field(default_factory=list)
+    # Where the confirmed leak is (lat, lon); read by tools/plot_vehicular.py.
+    leak_latlon: list = field(default_factory=list)
 
     def in_leak(self, t_ms: np.ndarray) -> np.ndarray:
         m = np.zeros(len(t_ms), bool)

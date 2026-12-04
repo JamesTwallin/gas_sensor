@@ -150,9 +150,16 @@ Per sample, for each gas channel separately (`lib/anomaly/anomaly.c`):
    limit).
 6. **Detection.** The residual above **k = 10** robust sigmas, held for **N = 8
    s** (k = 7, N = 2 s before the 11 October retune), raises the channel; it stays raised until the residual falls below
-   3 sigmas. Only rises count. Detection is briefly suppressed (30 s) after a
-   large temperature or humidity step (> 0.06 °C/s or g/m³/s over 10 s), but
-   **never for being stationary**.
+   3 sigmas. Only rises count, and it is **never held off for being stationary**.
+   A residual only counts when the reading itself rose by at least half as much
+   (the **raw-rise gate**, `ANOM_RAW_FRAC` 0.5): gas raises the reading, while the
+   model overshooting a temperature step leaves a residual on a flat or falling
+   reading. Until 23 November 2026 detection was instead held off for 30 s after
+   any large temperature or humidity step (> 0.06 °C/s or g/m³/s over 10 s). With
+   the air blade reading outside air that covered 48 to 100 % of every survey and
+   hid every plume on the LI-COR day, so it is now off (`ANOM_SUPPRESS_S` 0).
+   Over the 23 surveys to that date the gate raises the confirmed plumes caught
+   from 1 of 6 to 5 of 6, adds no event, and removes two known thermal ones.
 7. **Event and fingerprint.** An event opens when either channel is raised and
    closes 5 s after both have settled. Its fingerprint: peak residual on each
    channel (mV and sigmas), their ratio (CH4 / LPG), which channel crossed
@@ -474,6 +481,70 @@ fingerprint library of labelled events for retraining.
 On these four surveys no cell has more than one flagged pass, so there is no
 persistence yet: one device has rarely driven the same road twice under
 different conditions.
+
+**Stacking (added 5 November 2026).** Counting flagged passes only sees what
+was already loud enough to flag on a single drive. The other way to use
+repetition is to stack: as in frame stacking in photography or trace stacking in
+seismic processing, take the residual from every pass through a cell and keep
+what is common to them. `tools/aggregate.py` now also writes `stack.csv`: for
+every cell crossed on three or more independent passes, the **median over
+passes of the pass's peak z** (and of its mean z), the weakest and strongest
+pass, the share of passes raised above 1 sigma, the longest stay in the cell and
+the directions seen. A median, so one pass cannot lift a cell on its own: it
+takes more than half the passes raised. A leak anchored to a place raises the
+residual a little on every pass and survives; exhaust from the car in front, a
+hot stop or a gust is large once and absent the other times, and goes. One
+kind of noise is not random, and the stack keeps it: the first drive with the
+afternoon of 5 November added put a 270 m stretch of road at the top, raised on
+all three passes with z 44 to 58. It is the road out of where the car is
+regularly parked. On every departure the sensor cools 10 to 15 K in half a
+minute, the conditions model overshoots, and the residual is +550 mV while the
+raw reading is falling. The detector already refuses to alarm during such a
+step (`suppressed`), so the stack now drops suppressed passes before stacking
+and counts them in `suppressed_passes`; the stretch is gone and the 99th
+percentile of the stacked z fell from 6.1 to 2.1. Coherent noise stacks as well
+as signal does, exactly as in seismic processing, and has to be removed first.
+Position
+is still only a tag: the residuals come from the shared conditions model, never
+from a cell's own history.
+
+Two more findings from the eleventh drive (5 November, 22:45, a road driven
+back and forth four times in ten minutes). A pass used to be "one visit to a
+cell, re-entry within 10 min merged in", meant to stop a U-turn counting twice.
+That merged the four crossings into one pass, and because one of them held a
+suppressed departure transient the whole merged pass was dropped. It had also
+been merging the three passes of the one confirmed leak (11 October: 65 km/h,
+43 km/h, then stopped beside it), so that leak never reached the three-pass
+minimum and was absent from the stack. `PASS_GAP_S` is now 60 s: leaving a cell
+and coming back a minute or more later is a new pass. With that, the confirmed
+leak's cells are ranks 1, 3, 5, 6 and 8 of 1,155 (stacked peak z 2.6 to 3.9, all
+three passes raised), which is the first time the stack has ranked a known leak
+at the top. The other finding is a blind spot. Candidate C in
+[plume_signatures.md](plume_signatures.md), an LPG-channel-only rise seen on all
+seven clean passes on 5 November, stacks at a peak z of only 0.5 to 0.8 (rank
+200 to 500): at 75 km/h the detector's sigma is 25 to 30 mV, the rise is 30 to
+55 mV, and the peak sits 60 to 430 m from the source depending on direction and
+speed, so no 30 m cell holds it on more than four of nine passes. A place-level
+signal that moves along the road with the car's lag needs a road-segment stack,
+a few hundred metres long and split by direction, not a cell stack. Not built.
+
+Over the seven drives to date (6, 8, 9 and 11 October, 4 and 5 November,
+including the thermal-heavy drive of 5 November), 848 cells have three or more
+passes. None of the 123 flagged passes falls in one of them: every flag so far
+is a one-off. The stack over those cells has a 95th percentile of 1.5 and a 99th
+of 2.8; 13 cells are above 1 sigma on every pass, 4 above 2 sigma on every pass,
+and the top cell stacks at 9.2 with its weakest pass at 3.0, across two days and
+three travel directions. The cells with the largest single-pass peaks (z of 30
+to 67, exhaust-sized) all stack at or below 0.5. That is the behaviour wanted:
+the one-offs average away and a short list of repeating places is left to check.
+The stack is a second list beside the flagged events, not a replacement for them:
+a large plume is obvious on one pass, and the on-device detector keeps reporting
+it the moment it happens. Stacking is a tools-side analysis only, not in the app
+or the firmware. Two caveats. A junction you always queue at stacks too, so a long `span_max_s`
+or a single direction seen counts against a candidate until checked. And three
+passes is the minimum that makes a median meaningful, not enough to be sure:
+drive the candidate roads again, in the other direction and at another time of
+day, before going out with an instrument.
 
 ## 9. What could not be determined
 

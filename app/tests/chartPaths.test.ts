@@ -5,7 +5,12 @@ import {
   DEFAULT_RANGE_FLOOR_MV,
   RANGE_PAD,
   MIN_SPAN_MS,
+  PPM_MIN_TOP,
   buildLiveChart,
+  buildPpmChart,
+  buildPpmOverview,
+  ppmAxis,
+  ppmTop,
   buildSlopeChart,
   buildSlopeOverview,
   dataRange,
@@ -86,6 +91,19 @@ describe('buildLiveChart', () => {
     expect(lpg.yMin).toBeGreaterThan(1300);
     expect(lpg.yMax).toBeGreaterThan(1500);
     expect(lpg.yMax).toBeLessThan(ch4.yMin);
+  });
+
+  it('draws a MEMS channel only where it has values, as gaps elsewhere', () => {
+    // 40 points at 4 Hz; MEMS values on the first and last 10 only.
+    const pts = series(40, 250, () => 3000).map((p, i) => ({ ...p, memsA: i < 10 || i >= 30 ? 1300 + i : null }));
+    const c = buildLiveChart(pts, 10_000, 60_000, layout, 150, 'memsA');
+    expect(c.lines).toHaveLength(2);
+    expect(c.yMin).toBeGreaterThan(1100);
+    expect(c.yMax).toBeLessThan(1500);
+    // No MEMS data at all (board without a blade): an empty chart, not a crash.
+    const none = buildLiveChart(series(10, 250, () => 3000), 2250, 60_000, layout, 150, 'memsB');
+    expect(none.lines).toHaveLength(0);
+    expect(none.end).toBeNull();
   });
 
   it('fits the time axis to the data, between 5 s and the full span', () => {
@@ -212,5 +230,52 @@ describe('derivative panel', () => {
     expect(flat.lines).toEqual([]);
     expect(flat.hotLines).toEqual([]);
     expect(flat.yMax - flat.yMin).toBeGreaterThan(20);
+  });
+});
+
+describe('ppm panel', () => {
+  const ppmSeries = (n: number, stepMs: number, value: (i: number) => number | null): ChartPoint[] =>
+    series(n, stepMs, () => 500).map((p, i) => ({ ...p, ppm: value(i) }));
+
+  it('is even up to 10 ppm and logarithmic above', () => {
+    expect(ppmAxis(0)).toBe(0);
+    expect(ppmAxis(5)).toBeCloseTo(0.5, 9);
+    expect(ppmAxis(10)).toBeCloseTo(1, 9);
+    expect(ppmAxis(100)).toBeCloseTo(2, 9);
+    expect(ppmAxis(1000)).toBeCloseTo(3, 9);
+    expect(ppmAxis(-4)).toBe(0);
+  });
+
+  it('keeps clean air low on the axis, and grows the top to fit a plume', () => {
+    expect(ppmTop(2.3)).toBe(PPM_MIN_TOP);
+    expect(ppmTop(150)).toBe(200);
+    expect(ppmTop(1100)).toBe(2000);
+  });
+
+  it('labels its gridlines in ppm and keeps every path in the plot', () => {
+    const c = buildPpmChart(ppmSeries(200, 250, (i) => (i > 100 && i < 140 ? 180 : 2.2)), 49_750, 60_000, layout);
+    expect(c.gridLines.map((g) => g.label)).toEqual(expect.arrayContaining(['2', '10', '100']));
+    const ys = [...c.lines.join(' ').matchAll(/[ML]\S+ (\S+)/g)].map((m) => parseFloat(m[1]));
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(layout.padT - 0.01);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(layout.height - layout.padB + 0.01);
+    expect(c.end).not.toBeNull();
+  });
+
+  it('breaks the trace where there is no estimate', () => {
+    const c = buildPpmChart(ppmSeries(100, 250, (i) => (i >= 40 && i < 60 ? null : 3)), 24_750, 60_000, layout);
+    expect(c.lines).toHaveLength(2);
+  });
+
+  it('draws nothing before there is any estimate', () => {
+    const c = buildPpmChart(series(50, 250, () => 500), 12_250, 60_000, layout);
+    expect(c.lines).toEqual([]);
+    expect(c.end).toBeNull();
+  });
+
+  it('keeps a brief plume in the overview', () => {
+    const c = buildPpmOverview(ppmSeries(600, 1000, (i) => (i === 300 ? 900 : 2.2)), 599_000, 600_000, layout);
+    expect(c.yMax).toBe(1000);
+    const ys = [...c.lines.join(' ').matchAll(/[ML]\S+ (\S+)/g)].map((m) => parseFloat(m[1]));
+    expect(Math.min(...ys)).toBeLessThan(layout.padT + 20);
   });
 });

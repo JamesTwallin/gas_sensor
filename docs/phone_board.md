@@ -166,7 +166,7 @@ Oversampled, eFuse-calibrated reads (`analogReadMilliVolts`).
 | EN | EN | 10k pull-up + 1 µF, RESET switch to GND |
 | 3, 45, 46 | — | strapping pins, leave unconnected |
 
-SHT40-AD1B (on-board, case air): I2C 0x44. The air blade's SHT40 (outside air): 0x46 (SHT40-CD1B) or 0x45 (SHT40-BD1B). The current air blade cannot be fitted to J3 and is being redesigned ([hardware/board](../hardware/board/README.md)). No pressure sensor on the board: the firmware sends pressure as missing (0xFFFF) and the app should take pressure from the phone barometer where available.
+SHT40-AD1B (on-board, case air): I2C 0x44. The air blade's SHT40 (outside air): 0x46 (SHT40-CD1B) or 0x45 (SHT40-BD1B). The air blade joins J3 through a flat foot soldered on from above ([hardware/air_blade](../hardware/air_blade/README.md)); designed, not made yet. No pressure sensor on the board: the firmware sends pressure as missing (0xFFFF) and the app should take pressure from the phone barometer where available.
 
 ## BLE protocol (v1, with the v2 additions for the MEMS rig)
 
@@ -216,7 +216,7 @@ app pairs them by `seq`):
 | 11 | u16 | airflow_raw | mV at the thermistor pin (0 = not fitted) |
 | 13 | i16 | airflow_index | 0.001 (0x8000 = missing) |
 | 15 | u16 | co_raw | 0.1 ppm (0xFFFF = not fitted / no reading) |
-| 17 | u8 | flags | bit0 CH4 anomaly, bit1 LPG anomaly, bit2 detector ready (warm and settled), bit3 detection suppressed (T/RH step), bit4 event open, bit5 airflow reading ok, bit6 CO reading ok, bit7 still-air calibration running |
+| 17 | u8 | flags | bit0 CH4 anomaly, bit1 LPG anomaly, bit2 detector ready (warm and settled), bit3 detection suppressed (a residual the reading itself did not carry, or a T/RH step if that hold-off is on), bit4 event open, bit5 airflow reading ok, bit6 CO reading ok, bit7 still-air calibration running |
 | 18 | u8 | event_class | 0 none, 1 NATURAL_GAS, 2 EXHAUST, 3 HEAVY_HC, 4 THERMAL, 5 LOW_AIRFLOW, 6 UNRESOLVED, 7 UNCLASSIFIED. Non-zero only on the sample on which an event closes |
 | 19 | u8 | event_ratio | CH4-to-LPG peak residual ratio × 10, capped at 255 (the Event packet has it exactly) |
 
@@ -268,7 +268,9 @@ With no blade the pull-up takes the tap above 1.85 V, which is how the firmware 
 strings in the protocol. `vc_mv` is the nominal circuit voltage; `heater_mv` is
 the latest measured rail, 0 when unknown. `anomaly` = 1 when Analysis/Event exist;
 `airflow` and `co` say whether those inputs were built in; `g_still` is the
-thermistor's still-air conductance in mW/K, 0 until calibrated.) Current firmware
+thermistor's still-air conductance in mW/K: learned by the firmware as it runs
+(1.2.0+; it starts at a default of 1.45 and is re-sent each time the saved value
+changes), or set by a box calibration.) Current firmware
 reports `"proto":2` on every board (the packets are unchanged from 1; 2 means
 "Gas2 may exist"). On the MEMS rig it adds `"mems"` (1 = blade fitted) and
 `"mems_burnin_h"` (hours the MEMS heaters have run on this board).
@@ -280,7 +282,7 @@ reports `"proto":2` on every board (the packets are unchanged from 1; 2 means
 | 0x01 | u16 interval_ms (100–5000) | set sample interval |
 | 0x02 | — | blink LED (identify) |
 | 0x03 | u8 r, u8 g, u8 b | set status LED (the app drives green, red while CH4 is spiking) |
-| 0x04 | u8 seconds (optional, default 60) | still-air calibration of the airflow thermistor: hold the board in still air (a closed box) while it runs; the result is kept in flash and reported as `g_still` |
+| 0x04 | u8 seconds (optional, default 60) | still-air calibration of the airflow thermistor: hold the board in still air (a closed box) while it runs; the result is kept in flash and reported as `g_still`. Optional since 1.2.0: the firmware learns `g_still` by itself (HARDWARE.md 1.6) |
 
 A BOOT-button press is sent as a sample with no extra field: the firmware sets
 flag **bit5** on the next sample. The app currently ignores it (it used to

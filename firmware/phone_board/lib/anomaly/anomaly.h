@@ -13,7 +13,8 @@
 //     two MEMS sensors), set at compile time by ANOM_NCH.
 //   - Detection: a channel's residual (reading minus prediction) above k robust
 //     sigma for N seconds. Positive departures only. Never suppressed for being
-//     stationary; suppressed briefly after large temperature or humidity steps.
+//     stationary. A residual the reading itself does not carry (the model
+//     overshooting a temperature step) is blocked by the raw-rise gate.
 //   - Classification afterwards, from the event fingerprint. Nothing is dismissed
 //     because both channels moved together.
 //   - Everything is causal: each output depends only on past and present samples.
@@ -130,7 +131,7 @@ typedef struct {
   anom_real sigma_mv[ANOM_NCH];   // robust sigma of res_mv
   uint8_t exceed[ANOM_NCH];    // residual above K_ON sigma on this sample
   uint8_t anomaly[ANOM_NCH];   // channel raised (detection rule met)
-  uint8_t suppressed;          // within SUPPRESS_S of a T/RH step
+  uint8_t suppressed;          // a detection was blocked: by the raw-rise gate, or within SUPPRESS_S of a T/RH step
   uint8_t event_open;
   uint8_t event_closed;        // an event finished on this sample: see event
   anom_event event;
@@ -145,6 +146,7 @@ typedef struct {
   anom_real base;              // slow gas baseline
   anom_real freeze_s;          // how long the baseline has been held
   anom_real res_ref;           // trailing average of the model residual (HP stage)
+  anom_real raw_ref;           // the same trailing average of the reading itself (raw-rise gate)
   anom_real ring[ANOM_SIGMA_N];  // recent residuals for the MAD
   uint16_t ring_head;
   uint16_t ring_count;

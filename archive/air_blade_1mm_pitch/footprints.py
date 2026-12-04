@@ -1,0 +1,65 @@
+"""Write the air blade's own footprint into lib/air_blade.pretty.
+
+BladePads_1x05: five pads on the blade's front face, at the board's J3 pitch, running
+from 1.2 mm above the board's top surface to 0.5 mm below it, so each passes the end of
+its J3 pad and solders across the corner. Pin n is J3's pad n: 1 heated thermistor,
+2 GND, 3 3V3, 4 SCL, 5 SDA.
+
+    python footprints.py
+"""
+
+import os
+
+import design
+
+LIB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib", "air_blade.pretty")
+OLD = ("BladeFingers_1x05", "FootHoles_1x05", "FootSlots_1x05", "BladeFoot_1x05_Legs", "BladeFoot_1x05_P1.0mm")
+
+
+def rect(n, xa, xb, ya, yb):
+    return (f'\t(pad "{n}" smd rect (at {round((xa + xb) / 2, 4):g} {round((ya + yb) / 2, 4):g})'
+            f' (size {round(xb - xa, 4):g} {round(yb - ya, 4):g}) (layers "F.Cu" "F.Paste" "F.Mask"))\n')
+
+
+def blade_pads():
+    """Origin: the centre of the pads' upper part (above the shoulder line), at pad 3."""
+    w, h, below = design.PAD_W, design.PAD_H, design.PAD_BELOW
+    tab0, tab1 = (round(t - design.PAD_X[3], 4) for t in design.TAB)
+    top, line = -h / 2, h / 2                     # line: 0.01 mm above the shoulder line
+    bottom = round(line + 0.01 + below, 4)        # PAD_BELOW under the board's top
+    body = ""
+    for n in design.NETS:
+        x = round(design.PAD_X[n] - design.PAD_X[3], 4)
+        xa, xb = round(x - w / 2, 4), round(x + w / 2, 4)
+        if tab0 < xa and xb < tab1:               # wholly over the tab: one pad, on down the tab
+            body += rect(n, xa, xb, top, bottom)
+        else:                                     # over a side of the tab: full width above the
+            body += rect(n, xa, xb, top, line)    # shoulder line, inner part only below it
+            ia, ib = (round(tab0 + 0.01, 4), xb) if xa < tab0 else (xa, round(tab1 - 0.01, 4))
+            body += rect(n, ia, ib, line - 0.05, bottom)
+    x1 = 2.0 + w / 2 + 0.05
+    body += (f'\t(fp_rect (start {-x1:g} {top - 0.05:g}) (end {x1:g} {bottom + 0.05:g})'
+             f' (stroke (width 0.05) (type default)) (fill no) (layer "F.CrtYd"))\n')
+    os.makedirs(LIB, exist_ok=True)
+    with open(os.path.join(LIB, "BladePads_1x05.kicad_mod"), "w", newline="\n") as f:
+        f.write(f"""(footprint "BladePads_1x05"
+\t(version 20241229)
+\t(generator "pcbnew")
+\t(generator_version "9.0")
+\t(layer "F.Cu")
+\t(descr "The air blade's pads: five SMD pads on its front face at 1.0 mm pitch, from 1.2 mm above the board's top to 0.5 mm below it (pads 1 and 5 continue below only on the tab). Each passes the end of the board's J3 pad (BladeSocket_1x05_P1.0mm) and is soldered across the corner. Pad 1 is at the left seen from the parts side")
+\t(tags "air blade edge solder")
+\t(property "Reference" "REF**" (at 0 -1.2 0) (layer "F.Fab") (effects (font (size 0.4 0.4) (thickness 0.06))))
+\t(property "Value" "PADS" (at 0 1.6 0) (layer "F.Fab") (effects (font (size 0.4 0.4) (thickness 0.06))))
+\t(attr smd)
+{body})
+""")
+    print("wrote BladePads_1x05")
+
+
+if __name__ == "__main__":
+    for old in OLD:
+        p = os.path.join(LIB, old + ".kicad_mod")
+        if os.path.exists(p):
+            os.remove(p)
+    blade_pads()

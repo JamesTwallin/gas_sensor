@@ -38,7 +38,7 @@ PANEL = os.path.join(PROJECT_DIR, "build", "panel", design.PROJECT + "_panel.kic
 COLS, ROWS = 3, 2
 SPACE = 2.0       # mm between blades (and between blades and the frame)
 FRAME = 5.0       # mm frame width: JLC's minimum rail for assembly
-# One tab per long side, centred on the bounding box (y = 9.2).
+# One tab per long side, centred on the bounding box (y = 9.95).
 TAB_W = 1.5
 # Tracks run within ~0.3 mm of the long sides, so the mouse-bite holes sit wholly outside
 # the blade (offset = -radius): holes cutting into the board would sever them. That
@@ -54,11 +54,18 @@ PRESET = {
     "tooling": {"type": "3hole", "hoffset": "2.5mm", "voffset": "2.5mm", "size": "1.152mm"},
     "fiducials": {"type": "3fid", "hoffset": "5mm", "voffset": "2.5mm",
                   "coppersize": "1mm", "opening": "2mm"},
-    "text": {"type": "simple", "text": "MEMS BLADE A  3x2", "anchor": "mt",
+    "text": {"type": "simple", "text": "MEMS BLADE  3x2", "anchor": "mt",
              "voffset": "2.5mm", "hjustify": "center", "vjustify": "center", "width": "1mm",
              "height": "1mm", "thickness": "0.15mm"},
     "post": {"millradius": "0.5mm"},
 }
+
+
+# Parts left out of the BOM and placement file, by panel reference. U1_5: JLC had 11
+# SY-CH4-37BPM in stock on 2026-11-14 and two panels need 12, so the last blade of each
+# panel (bottom right, seen from the parts side) is made without its methane sensor.
+# Empty this set when there is stock for all six.
+NOT_PLACED = {"U1_5"}
 
 
 def run(*args):
@@ -94,12 +101,15 @@ def main():
     parts = {p.ref: p for p in design.PARTS
              if not (p.virtual or p.dnp or getattr(p, "no_assembly", False))}
     board = pcbnew.LoadBoard(PANEL)
-    rows, groups = [], {}
+    rows, groups, skipped = [], {}, []
     for fp in board.GetFootprints():
         ref = fp.GetReference()
         orig = ref.rsplit("_", 1)[0]
         if orig not in parts:
             continue  # fiducials, tooling holes
+        if ref in NOT_PLACED:
+            skipped.append(ref)
+            continue
         r = placement[orig]
         pos = fp.GetPosition()
         x = pcbnew.ToMM(pos.x) + r["x"] - r["kicad_x"]
@@ -107,7 +117,9 @@ def main():
         rows.append([ref, f"{x:.4f}mm", f"{-y:.4f}mm", "Top", f"{r['rot'] % 360:g}"])
         p = parts[orig]
         groups.setdefault((p.value, p.footprint.split(":")[-1], p.lcsc or ""), []).append(ref)
-    expected = len(parts) * COLS * ROWS
+    if sorted(skipped) != sorted(NOT_PLACED):
+        raise SystemExit(f"NOT_PLACED names parts the panel does not have: {sorted(set(NOT_PLACED) - set(skipped))}")
+    expected = len(parts) * COLS * ROWS - len(NOT_PLACED)
     if len(rows) != expected:
         raise SystemExit(f"found {len(rows)} placed parts in the panel, expected {expected}")
     rows.sort(key=lambda row: (row[0].rsplit("_", 1)[0], int(row[0].rsplit("_", 1)[1])))

@@ -18,16 +18,20 @@ and the cell clears the tray and passes the corner blocks with 1.35 mm each side
 Measure the cell when it arrives: the pocket allows 0.6 mm play around 34.5 × 56 mm
 and 1 mm over 10.3 mm.
 
-**Air blade slot.** The face has a 2.0 × 5.1 mm slot between the two sensor caps,
-at the sensor end (sized for a 1.6 mm-thick blade; `blade_t` in the model). The
-[air blade](../air_blade/) stands in a notch in the board's end and pokes 4.5 mm out
-through it, so its sensors sit in the outside air level with the sensor caps.
-Inside, a small guide (two 0.8 mm walls and thin end walls, 4 mm deep) continues
-the slot toward the board, so the blade rests in it over 5.8 mm of its length and a
-knock on the tip does not land on the solder joint. Checked in the model
-(`blade_mock()`): the blade clears the guide, face, collars and back tray by 0.2 mm,
-and the guide clears the sensor cans. **This slot is provisional:** it is drawn for
-the current blade, which is being redesigned, so it may change.
+**Air blade opening.** The face has a big, loose opening between the two sensor caps,
+at the sensor end, 6.4 × 7.8 mm, which runs into both cap holes. The
+[air blade](../air_blade/) stands in the notch in the board's end, with its parts
+face against the notch edge at board x 65.21 (`blade_x`), and pokes 4.5 mm out
+through the opening, so its sensors sit in the outside air level with the sensor caps.
+The opening leaves about 2 mm all round the blade and its parts, so a blade soldered
+skewed or leaning still goes through. Until 2026-12-02 it was a tight 2.0 × 5.1 mm slot
+with a guide inside that held the blade; the guide is gone, so the blade is held by its
+solder joints alone. A dab of silicone round the blade in the opening will steady it and
+keep rain out if needed. Checked in the model: both blades clear the shell when leaning 8°
+(about 1 mm at the face) in any direction. Shells printed from
+files dated before 2026-11-04 have the slot 0.7 mm nearer the board's middle, for the
+[1.0 mm-pitch blade](../../archive/air_blade_1mm_pitch/) and its boards; before
+2026-10-22, 0.34 mm further out again.
 
 **No louvres on the USB side.** The case stands on its switch edge on the
 [car mount](#car-mount), so the USB-side wall faces the sky; it has no louvres. The
@@ -38,11 +42,16 @@ beside it.
 
 ## MEMS rig
 
-The [MEMS rig](../board_mems/) (not made yet) is the board plus the
+The [MEMS rig](../board_mems/) is the board plus the
 [MEMS blade](../mems_blade/), so it uses the same back tray and car adapter and its
 own front shell, `stl/front_mems.stl` (`-D mems=true`). That is the normal front
-shell with a second slot, 3.55 × 11.7 mm, beside the LPG cap, for the MEMS blade and
-its two sensors (the slot stops just short of the cap hole). Checked in the model
+shell with a second big opening, about 5.6 × 15.2 mm, beside the LPG cap, for the
+MEMS blade and its two sensors. It runs right up to the end wall on the sensor side,
+1.3 mm past the blade's back, 2 mm past the blade's end near the LPG cap (into the cap
+hole) and 1.8 mm past the other end. To make room, the H1 board boss beside the blade
+has a flat on that side, and the corner screw post at the far end is cut back near the
+face and has a flat 0.8 mm from the blade lower down; both keep over 1 mm of plastic
+round their screw holes. Checked in the model
 (`mems_blade_mock()`): the blade and its parts clear the shell, the H1 boss, the end
 wall and the tray. On the MEMS rig the battery lead must come up past the board's
 end at the power-switch corner: the blade stands in the other corner.
@@ -107,7 +116,7 @@ The board screws into a **front shell** with the sensors through its face, and a
 
 - **Front shell.** Sensor collars and cap holes in the face, hex grille around them
   and at the SHT40 end, RST/BOOT pen holes (RST sits right above BOOT), LED window,
-  engraved lettering, and the air blade slot. Inside, two 7 mm bosses at the
+  engraved lettering, and the air blade opening. Inside, two 7 mm bosses at the
   board's H1 and H2 holes: the board goes in component side first and two
   M2 × 5 screws through the board's back pull it onto them. USB-C and the switch
   sit in notches open to the shell's back edge, so both are reachable with the tray
@@ -163,7 +172,7 @@ The board screws into a **front shell** with the sensors through its face, and a
 | `stl/front.stl` | front shell |
 | `stl/back.stl` | back tray, with the car-mount flange on the switch side |
 | `stl/car_adapter.stl` | car adapter: zip-ties to a wing mirror, the case's flanges slide onto it |
-| `stl/front_mems.stl` | front shell for the MEMS rig: the normal one plus the MEMS blade slot (it uses the same back tray and car adapter) |
+| `stl/front_mems.stl` | front shell for the MEMS rig: the normal one plus the MEMS blade opening (it uses the same back tray and car adapter) |
 | `build/assembly.png` | the case taken apart (render above) |
 | `build/face.png` | the front shell's outside face |
 | `build/face_mems.png` | the MEMS rig's front shell, seen from inside (so the lettering reads backwards) |

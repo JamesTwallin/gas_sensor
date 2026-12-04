@@ -1,6 +1,7 @@
 # Atmospheric methane detector
 
-A pocket-sized gas detector you carry on a walk to find methane leaks.
+A pocket-sized gas detector you carry on a walk, or mount on a car, to find
+methane leaks.
 
 - A small circuit board holds two gas sensors, one for methane and one for LP
   gas (propane and butane).
@@ -10,7 +11,14 @@ A pocket-sized gas detector you carry on a walk to find methane leaks.
 - Afterwards, scripts in this repository turn a recording into a map.
 
 This is a home-built, citizen-science project. It is not a certified safety
-device. It shows *where* gas rises; it does not tell you how much gas there is.
+device. It is best at showing *where* gas rises. The app also shows a rough
+methane level in parts per million, worked out by testing one unit next to a
+laboratory methane analyser (see [How it finds gas](#how-it-finds-gas)).
+
+**Do not take it inside a gas or oil site.** The sensors have heaters that run
+hot and the board has a lithium battery. It is not certified for places where
+flammable gas can build up, such as well pads, tank batteries or compressor
+stations. Use it from public roads, footpaths or the fence line.
 
 <p align="center">
   <img src="hardware/board/preview/render_top.png" alt="Picture of the circuit board. The two round sensor positions are on the right-hand edge." height="300">
@@ -23,13 +31,26 @@ There is one board: [hardware/board](hardware/board/), 66 × 36 mm. It has been
 made by JLCPCB and works (October 2026). Order it with the files in
 [hardware/board/production](hardware/board/production/).
 
-The **air blade** is a tiny plug-in board that measures airflow and the outside
-air's temperature and humidity. It is not ready to order: the way it attaches to
-the board is being redesigned. The board works without it.
+The **air blade** ([hardware/air_blade](hardware/air_blade/)) is a tiny plug-in
+board that measures airflow and the outside air's temperature and humidity. It
+stands in a notch in the board's end and solders to the ends of the board's J3
+pads, top and bottom. The board works without it.
+- An earlier, smaller version is fitted to two boards and works.
+- The current version (wider pads, soldered on both sides of the board) was made
+  in November 2026. Its tab was too short to solder well underneath, so on
+  2 December the tab was made 1 mm longer. Order new blades from the current files.
 
-[hardware/board_mems](hardware/board_mems/) is a test version of the board with a
-second plug-in for two cheap MEMS gas sensors, to compare them with the Figaro
-sensors. It has not been made.
+[hardware/board_mems](hardware/board_mems/) is the **MEMS rig**: the same board
+with a second plug-in, the **MEMS blade**
+([hardware/mems_blade](hardware/mems_blade/)), carrying two cheap MEMS gas
+sensors. It lets the cheap sensors and the Figaro sensors sniff the same air, to
+see whether the cheap ones are good enough.
+- The first rig was built and tested on 2 December 2026. In a kitchen test the
+  £2 methane sensor (Saiya SY-CH4-37BPM) caught every whiff of gas from a hob,
+  including one the Figaro methane sensor missed. It reacted in 0.5 to 3 seconds,
+  against 8 to 12 seconds for the Figaro.
+- It has not been tested outdoors or against the laboratory analyser yet. The
+  full story is in [docs/mems_rig.md](docs/mems_rig.md).
 
 Older designs (the first prototype, earlier boards and cases) are in
 [archive/](archive/), for reference only.
@@ -103,8 +124,16 @@ not look at how high the reading is. It looks at how fast the reading is
 *changing*. Walking into a patch of gas makes the reading shoot up within a
 second or two, and the app flags that moment.
 
-For the same reason, the gas concentration the app shows (in parts per million)
-is only a rough guide.
+The app also shows a rough methane level in parts per million. On 23 November
+2026 one unit was tested next to a LI-COR laboratory methane analyser, with gas
+bags of known strength and on a walk and a drive through real plumes. The app
+uses that test to turn the sensor readings into ppm.
+- On the drive it was usually within about 1.4 times the analyser's figure.
+- It cannot see methane below about 3 ppm (the LP-gas sensor) or about 10 ppm (the
+  methane sensor). Normal outdoor air is about 2 ppm.
+- It was tested on one unit only, so treat the numbers as a guide.
+
+The script that does the fitting is [tools/licor_cal.py](tools/licor_cal.py).
 
 More detail, for those who want it:
 
@@ -112,7 +141,32 @@ More detail, for those who want it:
   how it talks to the phone.
 - [docs/sensors.md](docs/sensors.md): how the sensors behave, and what can
   fool them.
+- [docs/plume_signatures.md](docs/plume_signatures.md): what tells a real leak
+  from exhaust or a hot stop, with examples from real drives.
+- [docs/mems_rig.md](docs/mems_rig.md): the cheap MEMS sensors, how they are
+  being tested, and what they cost.
+- [docs/PROTOCOL.md](docs/PROTOCOL.md): how to run a survey so the results can
+  be compared.
+- [docs/REPORT.md](docs/REPORT.md): what the drives so far have shown.
 - [app/README.md](app/README.md): the app.
+
+## What it costs
+
+Rough cost of one complete unit (board, plug-ins, battery and printed case),
+in pounds before VAT. It doesn't include the phone or your time.
+
+| | 2 units | 5 units | 50 units | 500 units |
+|---|---|---|---|---|
+| With the cheap MEMS sensors | £80 | £55 | £27 | £18 |
+| With the two Figaro sensors | about £125 | about £100 | | |
+
+- The 2-unit figures come from the November 2026 JLCPCB order. The 50- and
+  500-unit figures are estimates.
+- Small orders cost much more per unit because JLCPCB's set-up fees are shared
+  over fewer boards.
+- The Figaro sensors cost about £23 each, which is why the MEMS sensors matter.
+
+The cost breakdown is in [docs/mems_rig.md](docs/mems_rig.md).
 
 ## Making a map from a recording
 
@@ -141,12 +195,13 @@ app/              the phone app
 firmware/         the software that runs on the board
 hardware/
   board/          the board: design files and the files to order it
-  board_mems/     the MEMS sensor test version of the board (not made)
-  air_blade/      the airflow plug-in (being redesigned)
-  mems_blade/     the MEMS sensor plug-in for board_mems (not made)
+  board_mems/     the MEMS rig: the board with a socket for the MEMS blade (built, works)
+  air_blade/      the airflow plug-in (made; tab lengthened since)
+  mems_blade/     the cheap-sensor plug-in for board_mems (built, works; tab lengthened since)
   enclosure/      the 3D-printed case
-docs/             how the board and the sensors work
-tools/            scripts that turn recordings into maps and videos
+docs/             how the board and the sensors work, and what the drives found
+tools/            scripts that turn recordings into maps and videos, and the
+                  calibration against the laboratory analyser
 archive/          old versions, kept for reference
 ```
 

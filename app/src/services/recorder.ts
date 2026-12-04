@@ -9,6 +9,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { CSV_HEADER, surveyFileName } from '../core/csv';
+import { buildSurveyZip, surveyZipName } from '../core/surveyZip';
 
 export const SURVEY_DIR = 'surveys';
 export const FLUSH_INTERVAL_MS = 3000;
@@ -147,6 +148,32 @@ export class Recorder {
       mimeType: 'text/csv',
       UTI: 'public.comma-separated-values-text',
       dialogTitle: `CH4 survey ${name}`,
+    });
+  }
+
+  /**
+   * Share several surveys in one go. The share sheet takes a single file, so
+   * two or more are bundled into one zip in the cache folder first.
+   */
+  static async shareMany(names: string[]): Promise<void> {
+    if (names.length === 1) return Recorder.share(names[0]);
+    if (!names.length) throw new Error('Nothing selected');
+    if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available on this device');
+    const entries = names.map((name) => {
+      const file = surveyFile(name);
+      if (!file.exists) throw new Error(`${name} is gone`);
+      return { name, bytes: file.bytesSync() };
+    });
+    const dir = new Directory(Paths.cache, 'share');
+    if (dir.exists) dir.delete(); // only the latest bundle is kept
+    dir.create({ intermediates: true });
+    const zip = new File(dir, surveyZipName(names.length, Date.now()));
+    zip.create();
+    zip.write(buildSurveyZip(entries));
+    await Sharing.shareAsync(zip.uri, {
+      mimeType: 'application/zip',
+      UTI: 'public.zip-archive',
+      dialogTitle: `${names.length} CH4 surveys`,
     });
   }
 }

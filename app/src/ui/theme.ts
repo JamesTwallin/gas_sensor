@@ -18,6 +18,9 @@ export interface Theme {
   axis: string;
   ch4: string;
   lpg: string;
+  /** MEMS blade traces: 37BPM and MiCS-5524. */
+  memsA: string;
+  memsB: string;
   /** First-derivative trace on the live charts. */
   slope: string;
   good: string;
@@ -44,6 +47,8 @@ export const DARK: Theme = {
   axis: '#3a404a',
   ch4: '#3583dd',
   lpg: '#d4762a',
+  memsA: '#a77ce8',
+  memsB: '#d6609e',
   slope: '#1fbf85',
   good: '#2fa363',
   warning: '#e6a11b',
@@ -67,6 +72,8 @@ export const LIGHT: Theme = {
   axis: '#c2c7d0',
   ch4: '#2a6fc4',
   lpg: '#b8621f',
+  memsA: '#8257c9',
+  memsB: '#b8457f',
   slope: '#0f9a6a',
   good: '#1f8f52',
   warning: '#c98a0e',

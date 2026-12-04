@@ -1,10 +1,8 @@
-// Recorded CSVs: show one on the map, share one to get it onto a computer, open
-// one from elsewhere (Files, Drive, an email), or delete one.
+// Recorded CSVs: tick one or more and share them (two or more go as one zip) to
+// get them onto a computer, show one on the map, or delete one.
 
-import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Modal, useWindowDimensions } from 'react-native';
+import { Alert, Modal, Pressable, useWindowDimensions } from 'react-native';
 import type { AppController, UiState } from '../controller';
 import type { HeatMode } from '../core/heatmap';
 import type { SurveyFile } from '../services/recorder';
@@ -35,6 +33,8 @@ export function SurveysScreen({
   const points = controller.trackPoints();
   const [heatMode, setHeatMode] = useState<HeatMode>('spikes');
   const [fullMap, setFullMap] = useState(false);
+  /** The surveys ticked for sharing. Every row is always tickable. */
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const trackLen = points.length;
   const shown = state.shownSurvey;
   const fail = (e: unknown) => controller.toast(`Failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -53,9 +53,24 @@ export function SurveysScreen({
     void refresh();
   }, [refresh, state.recRows, state.recFileName]);
 
-  const onShare = async (name: string) => {
+  const toggle = (name: string) =>
+    setSelected((cur) => {
+      const next = new Set(cur);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+
+  // Only names still in the list count (a ticked survey may since have been deleted).
+  const ticked = (files ?? []).map((f) => f.name).filter((n) => selected.has(n));
+  const allTicked = !!files && files.length > 0 && ticked.length === files.length;
+
+  const onShareSelected = async () => {
+    if (!ticked.length) return;
     try {
-      await controller.shareSurvey(name);
+      // In list order (newest first), not in the order they were ticked.
+      await controller.shareSurveys(ticked);
+      setSelected(new Set());
     } catch (e) {
       fail(e);
     }
@@ -69,20 +84,6 @@ export function SurveysScreen({
     }
   };
 
-  const onOpen = async () => {
-    try {
-      // Any type: CSVs come through as text/csv, text/plain or octet-stream
-      // depending on where they live, so the file is checked by reading it.
-      const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
-      if (res.canceled || !res.assets.length) return;
-      const asset = res.assets[0];
-      const name = await controller.importSurvey(asset.name, await new File(asset.uri).text());
-      await refresh();
-      controller.toast(`Opened ${name}`);
-    } catch (e) {
-      fail(e);
-    }
-  };
 
   const onDelete = (name: string) => {
     Alert.alert('Delete survey', `Delete ${name}? This cannot be undone.`, [
@@ -156,41 +157,64 @@ export function SurveysScreen({
         </Modal>
       </Box>
       <H2>Surveys</H2>
-      <Hint>Stored in app storage. Share a CSV to get it onto a computer, or open one saved elsewhere.</Hint>
-      <Box flexDirection="row" marginTop="s">
-        <Btn theme={theme} title="Open a CSV…" onPress={() => void onOpen()} />
+      <Hint>
+        Stored in app storage. Tap surveys to tick them, then share to get them onto a computer: one goes as its CSV,
+        two or more as one zip file.
+      </Hint>
+      <Box flexDirection="row" marginTop="s" gap="s" flexWrap="wrap">
+        <Btn
+          theme={theme}
+          title={ticked.length ? `Share ${ticked.length} selected` : 'Share selected'}
+          disabled={!ticked.length}
+          onPress={() => void onShareSelected()}
+        />
+        <Btn
+          theme={theme}
+          title={allTicked ? 'Select none' : 'Select all'}
+          disabled={!files?.length}
+          onPress={() => setSelected(allTicked ? new Set() : new Set((files ?? []).map((f) => f.name)))}
+        />
       </Box>
       {files === null && <Hint>Loading…</Hint>}
       {files !== null && files.length === 0 && <Hint>No surveys yet. Connect, then tap Record.</Hint>}
       <Box gap="s" marginTop="s">
         {files?.map((f) => {
           const active = f.name === state.recFileName;
+          const on = selected.has(f.name);
           return (
-            <Box
+            <Pressable
               key={f.name}
-              borderRadius="m"
-              borderWidth={1}
-              padding="m"
-              gap="xs"
-              style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+              onPress={() => toggle(f.name)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
             >
-              <Text variant="rowTitle">
-                {f.name}
-                {active ? ' · recording' : ''}
-                {f.name === shown ? ' · on map' : ''}
-              </Text>
-              <Text variant="rowMeta">
-                {fmtSize(f.size)}
-                {f.mtime ? ` · ${fmtWhen(f.mtime)}` : ''}
-              </Text>
-              <Box flexDirection="row" gap="s" marginTop="xs" flexWrap="wrap">
-                {f.name !== shown && !active && (
-                  <Btn theme={theme} title="Show on map" onPress={() => void onShow(f.name)} />
-                )}
-                <Btn theme={theme} title="Share / export" onPress={() => void onShare(f.name)} />
-                {!active && <Btn theme={theme} title="Delete" variant="danger" onPress={() => onDelete(f.name)} />}
+              <Box
+                borderRadius="m"
+                borderWidth={on ? 2 : 1}
+                padding="m"
+                gap="xs"
+                style={{ backgroundColor: theme.surface, borderColor: on ? theme.good : theme.border }}
+              >
+                <Text variant="rowTitle">
+                  {on ? '\u2611 ' : '\u2610 '}
+                  {f.name}
+                  {active ? ' · recording' : ''}
+                  {f.name === shown ? ' · on map' : ''}
+                </Text>
+                <Text variant="rowMeta">
+                  {fmtSize(f.size)}
+                  {f.mtime ? ` · ${fmtWhen(f.mtime)}` : ''}
+                </Text>
+                {!active ? (
+                  <Box flexDirection="row" gap="s" marginTop="xs" flexWrap="wrap">
+                    {f.name !== shown && !active && (
+                      <Btn theme={theme} title="Show on map" onPress={() => void onShow(f.name)} />
+                    )}
+                    {!active && <Btn theme={theme} title="Delete" variant="danger" onPress={() => onDelete(f.name)} />}
+                  </Box>
+                ) : null}
               </Box>
-            </Box>
+            </Pressable>
           );
         })}
       </Box>

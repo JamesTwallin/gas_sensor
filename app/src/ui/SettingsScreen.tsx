@@ -258,10 +258,11 @@ export function SettingsScreen({
         </Box>
       )}
 
-      <H3>Concentration calibration</H3>
+      <H3>Datasheet concentration estimate</H3>
       <Hint>
-        The ppm estimate uses the Figaro datasheet curves, corrected for temperature and humidity when that switch is
-        on above. It needs Ro, the
+        The methane figure on the Live page comes from a field calibration of unit cc69 against a LI-COR analyser
+        (23 November 2026) and needs nothing set here. The estimate below is separate: it uses the Figaro datasheet
+        curves, is written to the survey CSV only, and reads far too high at outdoor levels. It needs Ro, the
         sensor&apos;s resistance in a known concentration, which varies 10× between parts. Put the connected board in a
         known gas, enter the concentration, and tap Set Ro. Stored per board.
       </Hint>

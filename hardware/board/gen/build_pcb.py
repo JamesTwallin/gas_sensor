@@ -33,6 +33,15 @@ def V(x, y):
     return pcbnew.VECTOR2I(mm(x), mm(y))
 
 
+DRU = """(version 1)
+# Copper keeps 0.3 mm from the board edge (JLC's minimum is 0.2), except the air blade's
+# pads (J3), which run right to the notch edge so the blade can be soldered to them.
+(rule "copper to the edge"
+  (condition "!A.memberOfFootprint('J3') && !B.memberOfFootprint('J3')")
+  (constraint edge_clearance (min 0.3)))
+"""
+
+
 def write_project():
     """Net classes and board rules live in the .kicad_pro."""
     rules = design.RULES
@@ -59,7 +68,7 @@ def write_project():
                          "silk_text_thickness": 0.12},
             "rules": {"min_clearance": rules["min_clearance"], "min_track_width": rules["min_track"],
                       "min_via_diameter": rules["min_via_d"], "min_through_hole_diameter": rules["min_drill"],
-                      "min_via_annular_width": rules["min_annular"], "min_copper_edge_clearance": 0.3,
+                      "min_via_annular_width": rules["min_annular"], "min_copper_edge_clearance": 0.0,
                       "min_hole_clearance": 0.2, "min_hole_to_hole": 0.25,
                       "min_silk_clearance": 0.0, "min_text_height": 0.6, "min_text_thickness": 0.08,
                       "min_microvia_diameter": 0.2, "min_microvia_drill": 0.1,
@@ -81,19 +90,54 @@ def write_project():
     }
     with open(os.path.join(PROJECT_DIR, design.PROJECT + ".kicad_pro"), "w") as f:
         json.dump(pro, f, indent=2)
+    # the 0.3 mm copper-to-edge rule lives here, not in the board setup above, because the
+    # air blade's pads (J3) run right to the notch edge and a board-wide minimum can't be
+    # relaxed for one part
+    with open(os.path.join(PROJECT_DIR, design.PROJECT + ".kicad_dru"), "w", newline="\n") as f:
+        f.write(DRU)
 
 
-def rounded_rect(board, x0, y0, x1, y1, r, layer, notches=()):
+def rounded_rect(board, x0, y0, x1, y1, r, layer, notches=(), relief=0.0):
     """Outline with rounded corners. `notches` are rectangular cut-ins from the
-    right edge: dict(x0=inner end, y0, y1). The right edge is split around them."""
+    right edge: dict(x0=inner end, y0, y1). The right edge is split around them.
+
+    With `relief` > 0 each notch's two inside corners are relieved: instead of a straight
+    side wall, an arc of that radius, centred `relief` out from the inner edge on the
+    side's line, scoops the side wall away. The arc meets the inner edge at a tangent, so
+    the inner edge stays straight and full length right into both corners and nothing is
+    cut behind it (the socket pads are there). The router leaves every inside corner
+    rounded (about 0.5 mm); without the relief a blade's square tab, 0.1 mm from each
+    side, rides up on those rounds and stops about 0.2 mm short of the pad ends."""
     w = mm(0.1)
     right = []
+    reliefs = []  # (start, mid, end) of each relief arc
     y = y0 + r
     for n in sorted(notches, key=lambda n: n["y0"]):
-        right += [((x1, y), (x1, n["y0"])), ((x1, n["y0"]), (n["x0"], n["y0"])),
-                  ((n["x0"], n["y0"]), (n["x0"], n["y1"])), ((n["x0"], n["y1"]), (x1, n["y1"]))]
-        y = n["y1"]
+        if relief:
+            cx = n["x0"] + relief
+            dx = x1 - cx
+            if not 0 <= dx < relief:
+                raise SystemExit("notch relief: the arc must cross the board's edge (notch deeper than 2 x relief?)")
+            dy = math.sqrt(relief * relief - dx * dx)
+            a = math.atan2(dy, dx)                 # the arc's end on the board edge, as an angle from +x
+            m = (a + math.pi) / 2                  # halfway round to the tangent point on the inner edge
+            mx, my = cx + relief * math.cos(m), relief * math.sin(m)
+            right += [((x1, y), (x1, n["y0"] - dy)), ((n["x0"], n["y0"]), (n["x0"], n["y1"]))]
+            reliefs += [((x1, n["y0"] - dy), (mx, n["y0"] - my), (n["x0"], n["y0"])),
+                        ((n["x0"], n["y1"]), (mx, n["y1"] + my), (x1, n["y1"] + dy))]
+            y = n["y1"] + dy
+        else:
+            right += [((x1, y), (x1, n["y0"])), ((x1, n["y0"]), (n["x0"], n["y0"])),
+                      ((n["x0"], n["y0"]), (n["x0"], n["y1"])), ((n["x0"], n["y1"]), (x1, n["y1"]))]
+            y = n["y1"]
     right.append(((x1, y), (x1, y1 - r)))
+    for a, m, c in reliefs:
+        s = pcbnew.PCB_SHAPE(board)
+        s.SetShape(pcbnew.SHAPE_T_ARC)
+        s.SetArcGeometry(V(*a), V(*m), V(*c))
+        s.SetLayer(layer)
+        s.SetWidth(w)
+        board.Add(s)
     segs = [((x0 + r, y0), (x1 - r, y0)), *right,
             ((x1 - r, y1), (x0 + r, y1)), ((x0, y1 - r), (x0, y0 + r))]
     for a, b in segs:
@@ -114,6 +158,24 @@ def rounded_rect(board, x0, y0, x1, y1, r, layer, notches=()):
         s.SetLayer(layer)
         s.SetWidth(w)
         board.Add(s)
+
+
+def draw_outline(board):
+    """The board's edge (with its notches) and the slots, on Edge.Cuts. Also used by
+    redraw_outline.py to change the outline of a routed board."""
+    x0, y0, x1, y1 = design.OUTLINE
+    rounded_rect(board, x0, y0, x1, y1, design.CORNER_R, pcbnew.Edge_Cuts, getattr(design, "NOTCHES", ()),
+                 getattr(design, "NOTCH_RELIEF_R", 0.0))
+    for cut in getattr(design, "SLOTS", []):
+        # thermal isolation slot: a closed polygon on Edge.Cuts (the mill rounds inner corners)
+        for a, c in zip(cut, cut[1:] + cut[:1]):
+            s = pcbnew.PCB_SHAPE(board)
+            s.SetShape(pcbnew.SHAPE_T_SEGMENT)
+            s.SetStart(V(*a))
+            s.SetEnd(V(*c))
+            s.SetLayer(pcbnew.Edge_Cuts)
+            s.SetWidth(mm(0.1))
+            board.Add(s)
 
 
 def poly_zone(board, pts, layers, net=None, rule_area=None, name="", priority=0):
@@ -221,17 +283,7 @@ def main():
         print("pads without a net:", ", ".join(unassigned))
 
     x0, y0, x1, y1 = design.OUTLINE
-    rounded_rect(board, x0, y0, x1, y1, design.CORNER_R, pcbnew.Edge_Cuts, getattr(design, "NOTCHES", ()))
-    for cut in getattr(design, "SLOTS", []):
-        # thermal isolation slot: a closed polygon on Edge.Cuts (the mill rounds inner corners)
-        for a, c in zip(cut, cut[1:] + cut[:1]):
-            s = pcbnew.PCB_SHAPE(board)
-            s.SetShape(pcbnew.SHAPE_T_SEGMENT)
-            s.SetStart(V(*a))
-            s.SetEnd(V(*c))
-            s.SetLayer(pcbnew.Edge_Cuts)
-            s.SetWidth(mm(0.1))
-            board.Add(s)
+    draw_outline(board)
 
     for z in design.ZONES:
         poly_zone(board, z.get("pts") or [(x0, y0), (x1, y0), (x1, y1), (x0, y1)],

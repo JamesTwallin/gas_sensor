@@ -167,8 +167,11 @@ PARTS = [
          {"1": "ESP_EN", "2": "GND"}, "mcu", lcsc="C318884"),
     Part("SW3", "Switch:SW_Push", "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A", "BOOT",
          {"1": "BOOT", "2": "GND"}, "mcu", lcsc="C318884"),
-    Part("D1", "LED:WS2812B-2020", "LED_SMD:LED_WS2812B-2020_PLCC4_2.0x2.0mm", "WS2812B-2020",
-         {"DIN": "LED_DIN", "VDD": "+3V3", "VSS": "GND"}, "mcu", lcsc="C52917434"),
+    # WS2812C-2020-V6 (5 mA a channel), not the WS2812B-2020-V6 (12 mA, C52917434) the first
+    # boards carry: JLC lists the B as a part its Economic assembly cannot place. Same maker,
+    # package, pins, 3.3 V supply and data timing, so the footprint and firmware are unchanged.
+    Part("D1", "LED:WS2812B-2020", "LED_SMD:LED_WS2812B-2020_PLCC4_2.0x2.0mm", "WS2812C-2020",
+         {"DIN": "LED_DIN", "VDD": "+3V3", "VSS": "GND"}, "mcu", lcsc="C55109522", mpn="WS2812C-2020-V6"),
     Cap100n("C11", "+3V3", "GND", "mcu"),
     TP("TP1", "TXD0", "mcu"), TP("TP2", "RXD0", "mcu"), TP("TP3", "GND", "mcu"),
     TP("TP4", "+3V3", "mcu"), TP("TP5", "VBAT", "mcu"),
@@ -205,11 +208,14 @@ PARTS = [
     # J3 is the socket for the air blade: a small plug-in board that stands in a notch
     # in the sensor-end edge, between the cans, and pokes out through the case face. It
     # carries the heated airflow thermistor (1k NTC, fed through R28 = 1k: 2.7 mW,
-    # about 1 K above the air) and an outside-air SHT40 at I2C 0x45 (the on-board U7 is
-    # 0x44 and reads the case air). Five pads soldered to the blade's foot.
-    Pads("J3", "phone_board:BladeSocket_1x05_P1.0mm",
+    # about 1 K above the air) and an outside-air SHT40 at I2C 0x46 (the on-board U7 is
+    # 0x44 and reads the case air). Five 0.9 mm pads at 1.4 mm pitch, on the top AND
+    # the bottom of the board (joined by a via in each pad, PREROUTE_VIAS), running to
+    # the notch edge: the blade's pads pass both and are soldered across both corners,
+    # two rows of joints 1.6 mm apart, so it cannot rock.
+    Pads("J3", "phone_board:BladeSocket_1x05_P1.4mm",
          "AIR BLADE", {"1": "TH_HOT", "2": "GND", "3": "+3V3", "4": "I2C_SCL", "5": "I2C_SDA"}, "adc_env",
-         description="Air blade socket: 1 heated thermistor, 2 GND, 3 3V3, 4 SCL, 5 SDA"),
+         description="Air blade socket, pads on both faces: 1 heated thermistor, 2 GND, 3 3V3, 4 SCL, 5 SDA"),
     R("R28", "1k", "+3V3", "TH_HOT", "adc_env", lcsc=R1K),
     Cap100n("C24", "TH_HOT", "GND", "adc_env"),
 
@@ -253,8 +259,21 @@ NETCLASSES = {
 
 OUTLINE = (0, 0, 66, 36)
 CORNER_R = 2.0
-# rev E: notch in the sensor-end edge, between the cans, for the air blade's tab
-NOTCHES = [dict(x0=64.8, y0=13.4, y1=17.6)]
+# notch in the sensor-end edge, between the cans, for the air blade. Its inner edge is
+# flush with the ends of J3's pads (0.01 mm: KiCad flags copper that touches the edge)
+# and it is 0.2 mm wider than the pad row (12.25-18.75), so every pad end shows and the
+# blade's 6.5 mm tab fills it to 0.1 mm a side. 0.79 mm deep: the blade's shoulders rest
+# on the strip between the notch and the board edge, and its 1.6 mm thickness stands
+# 0.81 mm proud of the edge (the case allows for it: hardware/enclosure blade_x)
+NOTCHES = [dict(x0=65.21, y0=12.15, y1=18.85)]
+# The notch's inside corners are relieved (build_pcb.rounded_rect): the router leaves
+# inside corners rounded, about 0.5 mm, and the blade's square 6.5 mm tab, 0.1 mm from each
+# side, would ride up on them and stop about 0.2 mm short of J3's pads. An arc of this
+# radius scoops each side wall away instead (board y down to 11.6 and up to 19.4), meeting
+# the inner edge at a tangent, so the inner edge is straight right into the corners,
+# nothing is cut behind it, and the tab's front face lies flat on it. The point where arc
+# and inner edge meet still locates the tab sideways, 0.1 mm a side.
+NOTCH_RELIEF_R = 0.55
 
 
 def _to5(cx, cy):
@@ -310,7 +329,7 @@ PLACEMENT = {
     "R28": (51.0, 11.0, 90, "F"), "C24": (52.2, 11.0, 90, "F"),
     "R25": (57.0, 15.5, 0, "F"),
     # rev E: the air blade's socket pads, beside the notch in the sensor-end edge
-    "J3": (64.025, 15.5, 0, "F"),
+    "J3": (64.85, 15.5, 0, "F"),  # 0.7 mm pads, x 64.5-65.2, ending 0.01 mm short of the notch edge
     # rev E: ADS1115 #2 and its 3V3 divider, where the old fallback links were
     "U8": (52.6, 16.0, 90, "F"), "C26": (55.0, 15.5, 90, "F"),
     "R33": (50.8, 20.3, 90, "F"), "R34": (52.2, 20.3, 270, "F"), "C27": (53.6, 20.3, 270, "F"),
@@ -342,8 +361,8 @@ SLOTS = [[(1.0, 24.0), (16.0, 24.0), (16.0, 31.0), (15.0, 31.0), (15.0, 25.0), (
 # Switch labels replace their reference designators on the silkscreen.
 SILK_HIDE_REFS = {"SW2", "SW3"}
 SILK_TEXT = [
-    dict(text="CH4", at=(64.9, 12.5), size=0.6), dict(text="LPG", at=(56.0, 28.2), size=1.0),
-    dict(text="BLADE", at=(61.4, 15.5), size=0.5),
+    dict(text="CH4", at=(65.0, 11.1), size=0.6), dict(text="LPG", at=(56.0, 28.2), size=1.0),
+    dict(text="BLADE", at=(62.4, 15.5), size=0.5),
     dict(text="5V G TX RX 5V G", at=(52.8, 3.7), size=0.5),
     # serial / supply test pads (as rev C labels them)
     dict(text="TX", at=(27.0, 17.7), size=0.6), dict(text="RX", at=(29.3, 17.7), size=0.6),
@@ -406,8 +425,30 @@ PREROUTE = [
     dict(net="GND", layer="F.Cu", width=0.3, pts=[(57.825, 15.5), (58.7, 15.5)]),
     dict(net="GND", layer="F.Cu", width=0.25, pts=[(12.6, 20.18), (13.8, 20.18)]),
     dict(net="GND", layer="F.Cu", width=0.25, pts=[(13.2, 20.18), (13.2, 20.95)]),
-    # rev E: air blade socket GND pad to a plane via (too near the edge for the fill)
-    dict(net="GND", layer="F.Cu", width=0.3, pts=[(64.025, 14.5), (62.9, 14.5)]),
+    # air blade socket: stubs from the via in each signal pad of J3 inboard to x 62.9, so
+    # the autorouter only has to reach their ends (it would not route into the pads
+    # themselves, 2026-11-04). The outer two angle in, away from the cans' flanges
+    dict(net="TH_HOT", layer="F.Cu", width=0.25, pts=[(64.65, 12.7), (63.8, 13.5), (62.9, 13.5)]),
+    # 3V3, SCL and SDA all the way to the second ADC (U8) and C26, because Freerouting
+    # connects some of them and not others, run to run. 3V3 on F.Cu along y 14.3 to C26's
+    # 3V3 pad; SCL and SDA on B.Cu along y 16.9 and 18.3 (under the LPG can's flange,
+    # on the other side of the board) up to vias next to U8's pads
+    dict(net="+3V3", layer="F.Cu", width=0.25, pts=[(64.65, 15.5), (62.9, 15.5), (61.7, 14.1), (54.6, 14.1),
+                                                    (54.4, 14.3), (54.4, 16.0), (55.0, 16.0)]),
+    dict(net="I2C_SCL", layer="F.Cu", width=0.2, pts=[(51.6, 13.9), (50.8, 13.9)]),
+    dict(net="I2C_SCL", layer="B.Cu", width=0.2, pts=[(50.8, 13.9), (53.8, 14.7), (53.8, 16.9), (64.65, 16.9)]),
+    dict(net="I2C_SDA", layer="F.Cu", width=0.2, pts=[(52.1, 14.5), (52.1, 15.3)]),
+    dict(net="I2C_SDA", layer="B.Cu", width=0.2, pts=[(52.1, 15.3), (51.9, 15.5), (51.9, 17.4), (52.8, 18.3),
+                                                      (64.65, 18.3)]),
+    # ... and on B.Cu from that via west to the SDA trunk's via by U6 (Freerouting left
+    # this 5 mm gap open too), and 3V3 from the J3 run up and round to U8's 3V3 pad
+    dict(net="I2C_SDA", layer="B.Cu", width=0.2, pts=[(51.9, 15.5), (47.0, 15.5)]),
+    # (the 3V3 run sits 0.6 mm from the TH_HOT one so no sliver of ground fill forms between
+    # them; and on to R28's 3V3 pad, another link Freerouting left open)
+    dict(net="+3V3", layer="F.Cu", width=0.25, pts=[(54.6, 14.1), (54.6, 12.5), (51.0, 12.5), (51.0, 11.51)]),
+    dict(net="+3V3", layer="F.Cu", width=0.25, pts=[(52.6, 12.5), (52.6, 13.3)]),
+    # C24's GND pad: the 3V3 run above cuts its bit of the fill off, so a drop to a via
+    dict(net="GND", layer="F.Cu", width=0.25, pts=[(52.2, 10.52), (52.2, 9.7)]),
     # rev E: heater-rail divider feed (R15) from the boost output's via by C6, under the ADC row
     dict(net="+5V_HTR", layer="B.Cu", width=0.5, pts=[(44.05, 12.3), (44.05, 13.46), (41.098, 16.412)]),
     dict(net="+5V_HTR", layer="F.Cu", width=0.5, pts=[(41.098, 16.412), (42.0, 15.51)]),
@@ -462,7 +503,16 @@ PREROUTE = [
 ]
 PREROUTE_VIAS = [
     dict(net="GND", at=(58.7, 15.5)), dict(net="GND", at=(13.2, 20.95)),  # rev E: cut-off GND
-    dict(net="GND", at=(62.9, 14.5)),  # rev E: air blade socket GND
+    # air blade socket: a via in each of J3's pads joins its top and bottom pad (the GND
+    # one also reaches the plane: the fill cannot get that near the edge). Filled and
+    # capped like the board's other via-in-pad vias; 0.31 mm inside the notch edge
+    dict(net="TH_HOT", at=(64.65, 12.7), d=0.5, drill=0.2),
+    dict(net="GND", at=(64.65, 14.1), d=0.5, drill=0.2),
+    dict(net="+3V3", at=(64.65, 15.5), d=0.5, drill=0.2),
+    dict(net="I2C_SCL", at=(64.65, 16.9), d=0.5, drill=0.2),
+    dict(net="I2C_SDA", at=(64.65, 18.3), d=0.5, drill=0.2),
+    dict(net="I2C_SCL", at=(50.8, 13.9)), dict(net="I2C_SDA", at=(52.1, 15.3)),  # by U8's SCL / SDA pads
+    dict(net="GND", at=(52.2, 9.7)),  # C24's GND
     dict(net="TXD0", at=(27.3, 2.9)), dict(net="TXD0", at=(26.0, 19.3)),  # rev E: TX test pad
     dict(net="+5V_HTR", at=(41.098, 16.412)),  # rev E: R15 feed
     dict(net="GND", at=(45.9, 18.8)), dict(net="GND", at=(46.0, 19.7)),  # rev E: ADS1115 #1 GND
