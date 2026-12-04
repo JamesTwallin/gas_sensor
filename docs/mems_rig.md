@@ -29,12 +29,10 @@ decides it is section 4 of [PROTOCOL.md](PROTOCOL.md), and the analysis tool is
 - **It fits the board's case**, with a new front shell that has the second slot.
 - **Software:** the firmware, the app and the analysis tools now handle four gas
   channels. Logs from the first board and from the board replay exactly as before.
-- **Nothing has been built.** Both the rig's board and the blade pass KiCad's checks:
-  no design-rule errors, no unconnected nets, schematic and board in agreement, and a
-  clean electrical rules check. The MEMS blade was first drawn mirror-image, and was
-  redrawn on 2026-11-04 with the air blade's two-face solder joint (wider pads, a tab
-  that fills the notch, joints on both faces of the board); neither blade has been made
-  (see "What is not proven yet").
+- **Built and working.** Two rig boards, MEMS blades and air blades were made by
+  JLCPCB in November 2026. The first rig was put together and tested in a kitchen on
+  2 December 2026 (see "First results" below). Both blades' tabs were made 1 mm longer
+  afterwards, to make the joints under the board easier to solder.
 
 ## Why: cost, and what the survey data says
 
@@ -347,8 +345,10 @@ Candidates looked at and not chosen (checked 19 October 2026):
 
 ## Building and ordering
 
-Not yet: the current air blade has not been tried on a board, and the redrawn MEMS
-blade is untested (see above). When ready:
+Order from the current files: both blades' tabs were lengthened on 2026-12-02. Before
+ordering MEMS blades, empty `NOT_PLACED` in `hardware/mems_blade/gen/build_panel.py`
+(it leaves the 37BPM off one blade, from when JLC was short of them) and rebuild the
+panel, and check JLC has the 37BPM (LCSC C22363924) in stock.
 
 - **Board:** [hardware/board_mems](../hardware/board_mems/). Upload
   `production/gerbers.zip`, `bom.csv` and `cpl.csv` to JLCPCB as for the board.
