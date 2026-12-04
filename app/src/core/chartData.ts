@@ -9,6 +9,11 @@ export interface ChartPoint {
   /** First derivative of VRL (core/spike.ts), mV/s; null/undefined until the window fills or while the heaters are off. */
   ch4Slope?: number | null;
   lpgSlope?: number | null;
+  /** Field-calibrated methane estimate (core/fieldCal.ts), ppm; null/undefined when there is none. */
+  ppm?: number | null;
+  /** MEMS blade VRL (tap x 2), mV, from the Gas2 packet with the same seq; null/undefined when the board sends none. */
+  memsA?: number | null;
+  memsB?: number | null;
 }
 
 export class ChartBuffer {

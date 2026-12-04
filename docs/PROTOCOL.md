@@ -57,8 +57,9 @@ notebook. Optional: a handheld vane anemometer (about £20) for the walking part
 **Steps.**
 
 1. **Still-air calibration.** Box calibration as in
-   [HARDWARE.md](HARDWARE.md#16-still-air-calibration) (opcode 0x04, 60 s).
-   Write down `g_still` from the Info JSON.
+   [HARDWARE.md](HARDWARE.md#16-the-still-air-value-learned-or-calibrated-in-a-box)
+   (opcode 0x04, 60 s), so the day starts from a known value rather than the
+   learned floor. Write down `g_still` from the Info JSON.
 2. **Static, open air, 5 min.** Device in its car position, engine off, window
    open, car parked out of the wind if possible. Note the wind (calm / light /
    breezy, and direction).
@@ -237,10 +238,11 @@ one an hour), so the clean-air drives need hours, not minutes.
   `mems_burnin_h` in its info; the Saiya datasheet asks for at least 4 hours after
   soldering, and both makers' parts drift for longer than that). Note in
   `tools/surveys.json` any survey recorded before burn-in finished.
-- **Warm up for at least 60 minutes** with the heaters on before the first pass.
-  The 37BPM datasheet asks for an hour after every power-up; the firmware does not
-  use the MEMS channels until `MEMS_WARMUP_MS` (60 minutes) has passed, and the
-  app's MEMS tile says "warming" until then.
+- **Warm-up is 3 minutes**, the same as the Figaros: the firmware uses the MEMS
+  channels once `MEMS_WARMUP_MS` has passed, and the app's MEMS tile says
+  "warming" until then. The 37BPM datasheet asks for an hour, but on the bench both
+  sensors answered cleanly about 90 seconds after power-up; the slower drift after
+  that is what the clean-air drive (step 2) and the detector's baseline take up.
 - **Firmware built with `-e board_mems`**, app recording the MEMS columns
   (check one row of the CSV has `mems_a_vout_mv` filled in).
 - **Fitted blade, case closed.** The MEMS blade's tip should stand about 8 mm out
@@ -251,7 +253,7 @@ one an hour), so the clean-air drives need hours, not minutes.
 
 **Steps (one visit).**
 
-1. Warm up 60 minutes, shaded, 50 m or more upwind of the leak.
+1. Power up on the way there (3 minutes is enough), and park shaded, 50 m or more upwind of the leak.
 2. **Clean-air drive, 60 minutes**, on roads away from the leak, at the mix of
    speeds you normally survey at. Start the recording and note the time.
 3. **Passes by car, 10 at each steady speed: 30, 50 and 65 km/h** (only where

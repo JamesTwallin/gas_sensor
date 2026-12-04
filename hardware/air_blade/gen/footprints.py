@@ -2,7 +2,7 @@
 
 BladePads_1x05: five pads on the blade's front face, at the board's J3 pitch, running
 from PAD_ABOVE above the board's top surface down the tab to 0.01 mm short of its bottom
-(0.5 mm below the board), so each passes the ends of both its J3 pads, on the board's top
+(1.5 mm below the board), so each passes the ends of both its J3 pads, on the board's top
 and bottom, and solders across both corners. Pin n is J3's pad n: 1 heated thermistor,
 2 GND, 3 3V3, 4 SCL, 5 SDA.
 

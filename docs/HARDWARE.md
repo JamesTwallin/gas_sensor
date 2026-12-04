@@ -5,11 +5,11 @@ Both are optional, and the firmware works the same without them.
 
 - **The airflow thermistor** comes ready-made on the
   [air blade](../hardware/air_blade/), a tiny plug-in board that also carries an
-  outside-air SHT40 (section 3). It is meant to solder into J3 between the sensor
-  cans and poke out through a slot in the front shell. **The current blade
-  cannot be fitted:** J3 sits in a 3.8 mm gap between the two 13 mm tall sensor
-  cans, and its pads stop 0.3 mm short of the blade's notch, so there is no
-  realistic way to solder the blade to them. The blade is being redesigned.
+  outside-air SHT40 (section 3). It stands in the notch in the board's end,
+  its five pads soldered across the corner to the ends of J3's pads on both faces
+  of the board, and pokes out through a slot in the front shell. The current
+  design (two rows of joints) was made in November 2026 and works; its 1.0 mm-pitch
+  predecessor is fitted to two boards and works too.
 - **The CO module** solders to the six J4 pads on the top edge.
 
 | Add-on | What it is for | Rough cost |
@@ -42,8 +42,9 @@ response at all to gas. The firmware reports:
 airflow index = G / G_still − 1
 ```
 
-which is 0 in still air and grows with airflow. `G_still` comes from a one-minute
-still-air calibration (section 1.6).
+which is 0 in still air and grows with airflow. `G_still` is learned by the firmware
+as the board runs, and can also be set by a one-minute still-air calibration
+(section 1.6).
 
 This is the same thing that happens to the gas sensors' heaters, but without
 any gas sensitivity, which is why it can stand in for an airflow sensor.
@@ -175,7 +176,34 @@ The raw pin voltage and the index are logged (`airflow_raw`,
 recorded with the thermistor fitted, a refit, and `ANOM_USE_AIRFLOW 1` in
 `lib/anomaly/anomaly_config.h` (see [REPORT.md](REPORT.md)).
 
-### 1.6 Still-air calibration
+### 1.6 The still-air value: learned, or calibrated in a box
+
+**Nothing to do, normally.** Air moving over the bead can only raise its
+conductance, so the lowest conductance the board sees is still air. Since firmware
+1.2.0 (2026-11-04) the board learns `G_still` by itself: a floor that follows a
+lower reading with a 60 s time constant and creeps up with a 24 h one, so an
+hour's driving moves it only a few percent and a swapped blade is re-learned
+within a day or two. It starts from the value in flash, or from a
+default of 1.45 mW/K (what the air blade's Murata bead reads in a room), so the
+index is reported from the first boot, and it is saved to flash when it has moved
+3 % (at most every 10 minutes). The floor stops learning for the first 2 minutes
+after power-up, while the bead's self-heating settles, and while a box calibration
+runs. The serial log says what it started from and each time it saves. Expect a
+clean index only once the board has had a few quiet minutes: until the floor has
+settled, moving air just looks like "less still".
+
+One limit of the measurement to know about: the bead sits only 1–2 K above the
+air, and its "ambient" is the blade's SHT40 a few millimetres away. When the board
+has been running for hours in a closed case, the SHT40 reads warmer than the air at
+the bead, the apparent rise shrinks, and the still-air conductance comes out higher
+(1.45 mW/K in a cool room against 2.3 after hours in the case, 2026-11-04), so the
+index reads about 0.5 rather than 0 at rest. The floor keeps the lowest value it has
+seen, so this shows up as an offset the detector's own baseline absorbs, not as a
+false event. More heater current (a smaller series resistor than R28's 1 k) would
+raise the rise and shrink the effect.
+
+**Box calibration (optional)**, for a known still-air value on a given day, or to
+reset the floor after moving the bead:
 
 1. Let the board run for 5 minutes with the heaters on.
 2. Put it in a closed cardboard box (still air, same temperature as the room)
@@ -187,7 +215,8 @@ recorded with the thermistor fitted, a refit, and `ANOM_USE_AIRFLOW 1` in
    bead's conductance and sets bit 7 of the Analysis flags.
 4. The result is kept in flash and reported in the Info JSON as `g_still`
    (expect roughly 1–2.5 mW/K for a cheap epoxy bead, about 0.12 for the BR16).
-   From then on the index reads near 0 in the box.
+   From then on the index reads near 0 in the box, and the learned floor
+   continues from this value.
 
 To measure the bead's B value (optional): read `airflow_raw` with the bead
 **unheated** at two known temperatures. Fit a 100 kΩ series resistor in place of
@@ -307,7 +336,7 @@ for it at start-up. When it answers, it supplies the temperature and humidity to
 the phone and the detector, and the ambient temperature for the airflow
 calculation; the on-board SHT40 is logged as `case_temp_c` / `case_rh_pct` on USB
 serial, and the Info JSON reports `"t_src":2`. Nothing to buy or wire beyond the
-blade itself, but the current blade cannot be fitted (see the top of this page).
+blade.
 
 ### With a reference thermistor instead: no extra sensor
 

@@ -1,0 +1,6 @@
+(version 1)
+# Copper keeps 0.3 mm from the board edge (JLC's minimum is 0.2), except the air blade's
+# pads (J3), which run right to the notch edge so the blade can be soldered to them.
+(rule "copper to the edge"
+  (condition "!A.memberOfFootprint('J3') && !B.memberOfFootprint('J3')")
+  (constraint edge_clearance (min 0.3)))

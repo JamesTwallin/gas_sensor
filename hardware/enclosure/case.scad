@@ -104,36 +104,32 @@ sw1_h = 4.6;
 btn_rst = [22.6, 24.7];
 btn_boot = [22.6, 31.4];
 // Air blade (hardware/air_blade): a slot in the face between the two sensor caps,
-// at the sensor end. The blade (4.7 mm wide above its foot) stands in a
-// notch in the board's edge and pokes 4.5 mm out of the slot, so its SHT40 and heated
-// thermistor sit in the outside air, level with the sensor caps.
-blade_t = 1.6;           // blade PCB thickness: designed for 1.0, the first batch (2026-10) came
-                         // at 1.6. The notch is open at the board's end, so its J3 face stays
-                         // at x 64.85 and a thicker blade just stands proud of the board's end
-blade_slot = [64.85 + blade_t / 2, 15.5];
-blade_slot_w = blade_t + 0.4;  // along x: the blade's thickness plus clearance
-blade_slot_l = 5.1;      // along y: the blade's width plus clearance
-// A guide on the inside of the face continues the slot 4 mm down toward the board, so
-// the blade's faces and edges rest in it over 5.8 mm and knocks on the tip do not
-// land on the solder joint. Its end walls are thin to keep clear of the sensor cans.
-blade_guide_h = 4.0;     // below the face's inner surface (the blade's foot is 1.5 mm higher still)
-blade_guide_side = 0.8;  // wall either side of the blade's faces
-blade_guide_end = 0.5;   // wall beyond the blade's edges
-// The blade's parts (U1 SHT40, C1 0402, RT1 0603: up to 1.0 mm with solder) are on its
-// front face, the one facing -x into the case, and the whole tip passes through the guide
-// and the slot on the way in. So on that side the slot has a pocket for each prong's parts,
-// 1.0 mm + 0.15 deep, and between them (beside the fork's gap, where there are no parts) a
-// fin hangs from the face down the guide to keep the blade's front face in place. The guide
-// has no -x wall: its corners would hit the sensor cans; its end walls stop short of it too.
-blade_pocket_x = 64.85 - 1.0 - 0.15;                // board x of the pockets' -x side
-blade_pockets = [[13.3, 14.85], [15.65, 17.75]];    // board y: RT1 13.55-14.35; U1 and C1 16.05-17.55
+// at the sensor end. The blade (4.7 mm wide above its shoulders) stands in the notch in the
+// board's edge, soldered to J3's pad ends on both faces of the board, and pokes 4.5 mm out
+// of the slot, so its SHT40 and heated thermistor sit in the outside air, level with the
+// sensor caps. Its back stands 0.8 mm proud of the board's edge (the notch is 0.79 mm deep).
+blade_t = 1.6;           // blade PCB thickness
+blade_x = 65.21;         // board x of the blade's parts face: the notch edge, flush with J3's pads
+                         // (64.51 on boards and blades made before 2026-11-04)
+// The opening the tip passes through is deliberately very loose, so a blade soldered skewed
+// or leaning still goes through without touching (2026-12-02; it was a tight slot with a guide
+// and part pockets). About 2 mm all round the blade and its parts; it runs into both sensor cap
+// holes, which is fine: the cans sit in the collars, and the face between them stays.
+blade_open_x = [62.2, 68.6];    // board x: parts (to 64.21) - 2.0 .. blade back (66.81) + 1.8; end wall at 69.5
+blade_open_y = [11.6, 19.4];    // board y: the tip's 13.15-17.85 plus 1.55
 // MEMS blade (hardware/mems_blade, MEMS test rig only): 11.4 mm wide, 1.6 mm thick, standing in a second
-// notch between the LPG can and H1 with its back (foot pads) at board x 64.85 and its parts
-// facing the sensor-end wall; its two sensors (1.55 mm tall) sit 0.5-8.0 mm proud of the
-// face. The slot passes the blade and the sensors on the way in. It stops 0.03 mm short of
-// the LPG cap hole at its corner, and its sensor side is 1.25 mm from the end wall.
-mems_slot_x = [64.7, 68.25];   // board x: blade back - 0.15 to sensor tops + 0.2
-mems_slot_y = [24.65, 36.35];  // board y: the blade's 24.8-36.2 plus 0.15
+// notch between the LPG can and H1 with its back (the pads) at board x 65.21, the notch edge,
+// and its parts facing the sensor-end wall; its two sensors (1.55 mm tall) sit 0.5-8.0 mm proud
+// of the face. The opening is very loose like the air blade's: right up to the end wall on the
+// sensor side, 1.3 mm past the blade's back (the H1 boss beside it is cut flat to match), 2 mm
+// past the end near the LPG can (it runs into that can's hole) and 1.8 mm past the other end,
+// into the corner post. The post is cut back there (mems_post_notch) for the part of its height
+// nearest the face, where a leaning blade's tip moves most, and cut flat 0.8 mm from the blade
+// below that, where the tray screw's pilot hole is.
+mems_open_x = [63.9, 69.5];     // board x: blade back (65.21) - 1.3 (the H1 boss is cut flat here) .. the end wall (sensor tops 68.36)
+mems_open_y = [22.8, 38.0];     // board y: the blade's 24.8-36.2, -2.0 .. +1.8
+mems_post_flat = 37.0;          // board y: the rest of the post is cut flat here, 0.8 mm from the blade
+mems_post_notch = 2.6;          // below the face's inner surface: stops 4.4 mm above the board, above the screw pilot
 btn_d = 4.2;
 led = [25.0, 2.6];
 led_d = 3.6;
@@ -196,9 +192,10 @@ module hex_vents(x0, ya, x1, yb, z0, h, d = 3.6, gap = 1.3) {
             cy = y0 + j * p * 0.87;
             clash = min(norm([cx, cy] - [bx(s1[0]), by(s1[1])]),
                         norm([cx, cy] - [bx(s2[0]), by(s2[1])])) < keep
-                    || (norm([cx, cy] - [bx(blade_slot[0]), by(blade_slot[1])]) < 4.5)
-                    || (mems && cx > bx(mems_slot_x[0]) - 3.0 && cx < bx(mems_slot_x[1]) + 3.0
-                        && cy > by(mems_slot_y[0]) - 3.0 && cy < by(mems_slot_y[1]) + 3.0);
+                    || (cx > bx(blade_open_x[0]) - 3.0 && cx < bx(blade_open_x[1]) + 3.0
+                        && cy > by(blade_open_y[0]) - 3.0 && cy < by(blade_open_y[1]) + 3.0)
+                    || (mems && cx > bx(mems_open_x[0]) - 3.0 && cx < bx(mems_open_x[1]) + 3.0
+                        && cy > by(mems_open_y[0]) - 3.0 && cy < by(mems_open_y[1]) + 3.0);
             if (cx <= x1 && cy <= y1 && !clash)
                 translate([cx, cy, z0]) cylinder(h = h, d = d, $fn = 6);
         }
@@ -242,20 +239,37 @@ module lanyard_loop(z0) {
 }
 
 // ---- FRONT shell -------------------------------------------------------------------
-module blade_guide() {
-    x0 = blade_slot[0] - blade_slot_w / 2;   // the slot's -x side, at the blade's front face + 0.2
-    x1 = blade_slot[0] + blade_slot_w / 2;
-    y0 = blade_slot[1] - blade_slot_l / 2;
-    y1 = blade_slot[1] + blade_slot_l / 2;
-    module box(xa, xb, ya, yb) translate([bx(xa), by(ya), front_t - eps]) cube([xb - xa, yb - ya, blade_guide_h + eps]);
-    box(x1, x1 + blade_guide_side, y0 - blade_guide_end, y1 + blade_guide_end);    // behind the blade
-    for (y = [[y0 - blade_guide_end, y0], [y1, y1 + blade_guide_end]])             // beyond its edges
-        box(x0 - 0.3, x1, y[0], y[1]);
-    box(blade_pocket_x, x0, blade_pockets[0][1], blade_pockets[1][0]);           // the fin, on its front face
+// The blade openings through the face (2D, board coordinates mapped to the model).
+module blade_opening() {
+    translate([bx(blade_open_x[0]), by(blade_open_y[0])])
+        square([blade_open_x[1] - blade_open_x[0], blade_open_y[1] - blade_open_y[0]]);
+}
+module mems_opening() {
+    translate([bx(mems_open_x[0]), by(mems_open_y[0])])
+        square([mems_open_x[1] - mems_open_x[0], mems_open_y[1] - mems_open_y[0]]);
+    // a further 1 mm on the back side at the LPG end, away from the H1 boss: the LPG collar's rim
+    translate([bx(mems_open_x[0] - 1.0), by(mems_open_y[0])])
+        square([1.0 + eps, 28.0 - mems_open_y[0]]);
 }
 
 module front() {
-    blade_guide();
+    difference() {
+        front_body();
+        // MEMS rig: cut the corner post back beside the MEMS blade, near the face
+        if (mems) {
+            translate([bx(mems_open_x[0]), by(35.0), front_t - 2 * eps])
+                cube([mems_open_x[1] - mems_open_x[0], mems_open_y[1] - 35.0, mems_post_notch + 2 * eps]);
+            // and a flat on the rest of the post, the whole way down (1.15 mm left round the pilot)
+            translate([bx(mems_open_x[0]), by(35.0), front_t - 2 * eps])
+                cube([mems_open_x[1] - mems_open_x[0], mems_post_flat - 35.0, front_depth]);
+            // a flat on the H1 boss's blade side (1.05 mm left round its pilot)
+            translate([bx(mems_open_x[0]), by(28.0), front_t - 2 * eps])
+                cube([3.0, 9.0, above_board + 1]);
+        }
+    }
+}
+
+module front_body() {
     difference() {
         union() {
             rrect(out_x, out_y, corner_r, front_depth);
@@ -275,16 +289,9 @@ module front() {
         hex_vents(bx(2), by(24), bx(14), by(34), -eps, front_t + 2*eps);
         translate([bx(btn_rst[0]), by(btn_rst[1]), -eps]) cylinder(h = front_t + 2*eps, d = btn_d);
         translate([bx(btn_boot[0]), by(btn_boot[1]), -eps]) cylinder(h = front_t + 2*eps, d = btn_d);
-        // through the face and the edge of the collars
-            translate([bx(blade_slot[0]) - blade_slot_w / 2, by(blade_slot[1]) - blade_slot_l / 2, -2])
-                cube([blade_slot_w, blade_slot_l, front_t + 3]);
-        // the pockets for the blade's parts
-            for (p = blade_pockets)
-                translate([bx(blade_pocket_x), by(p[0]), -2])
-                    cube([blade_slot[0] - blade_slot_w / 2 - blade_pocket_x + eps, p[1] - p[0], front_t + 3]);
-        if (mems)  // the MEMS blade's slot, through the face (and the LPG collar's edge)
-            translate([bx(mems_slot_x[0]), by(mems_slot_y[0]), -2])
-                cube([mems_slot_x[1] - mems_slot_x[0], mems_slot_y[1] - mems_slot_y[0], front_t + 3]);
+        // the blade openings, through the face (and the edge of the collars)
+        translate([0, 0, -2]) linear_extrude(front_t + 3) blade_opening();
+        if (mems) translate([0, 0, -2]) linear_extrude(front_t + 3) mems_opening();
         translate([bx(led[0]), by(led[1]), led_window]) cylinder(h = front_t, d = led_d);
         // Lettering is mirrored in x so it reads correctly from outside the face (the -z side).
         // (baseline at board y 9.5, text rising to ~14.5: between the LED at 2.6 and RST at 18.6)
@@ -582,32 +589,36 @@ module board_mock() {
     if (mems) color("purple") mems_blade_mock();
 }
 
-// Air blade (hardware/air_blade/gen/design.py), standing on the component side:
-// board x 64.85 to 64.85 + blade_t; foot y 12.65-18.35 up to 1.5 mm; body y 13.15-17.85 up to 7.5 mm;
-// then two prongs (SHT40 y 15.75-17.85, thermistor y 13.15-14.75) up to 13.3 mm.
+// Air blade (hardware/air_blade/gen/design.py), standing in the notch: board x blade_x to
+// blade_x + blade_t; tab y 12.25-18.75 down through the board and 1.5 mm below it; shoulders
+// y 11.4-19.6 up to 2.3 mm; body y 13.15-17.85 up to 7.5 mm; then two prongs (SHT40
+// y 15.75-17.85, thermistor y 13.15-14.75) up to 13.3 mm.
 module blade_mock() {
-    module slab(y0, y1, h0, h1) translate([bx(64.85), by(y0), z_board - h1]) cube([blade_t, y1 - y0, h1 - h0]);
-    slab(12.65, 18.35, 0, 1.5);
-    slab(13.15, 17.85, 1.5, 7.5);
+    module slab(y0, y1, h0, h1) translate([bx(blade_x), by(y0), z_board - h1]) cube([blade_t, y1 - y0, h1 - h0]);
+    slab(12.25, 18.75, -3.1, 0);
+    slab(11.4, 19.6, 0, 2.3);
+    slab(13.15, 17.85, 2.3, 7.5);
     slab(15.75, 17.85, 7.5, 13.3);
     slab(13.15, 14.75, 7.5, 13.3);
     // its parts on the front face (-x): U1 y 16.05-17.55, C1 16.55-17.05, RT1 13.55-14.35
-    module part(y0, y1, h0, h1, d) translate([bx(64.85 - d), by(y0), z_board - h1]) cube([d, y1 - y0, h1 - h0]);
+    module part(y0, y1, h0, h1, d) translate([bx(blade_x - d), by(y0), z_board - h1]) cube([d, y1 - y0, h1 - h0]);
     part(16.05, 17.55, 10.8, 12.3, 0.55);
     part(16.55, 17.05, 8.9, 9.9, 0.55);
     part(13.55, 14.35, 10.9, 12.5, 0.85);
 }
 
-// MEMS blade (hardware/mems_blade/gen/design.py): body board x 64.85-66.45, y 24.8-36.2,
-// from the board to 16.8 mm above it; parts on its +x face: the MiCS-5524 (board y 25.3-30.3,
-// 9.3-16.3 mm up), the SY-CH4-37BPM (y 31.65-35.45, 12.05-15.85 mm up), both 1.55 mm deep,
-// and the passives low down (0.5-6.6 mm up, ~1 mm deep).
+// MEMS blade (hardware/mems_blade/gen/design.py): body board x 65.21-66.81, y 24.8-36.2,
+// from the board to 16.8 mm above it, and its tab (y 25.45-31.95) down through the notch to
+// 1.5 mm below the board; parts on its +x face: the MiCS-5524 (board y 25.3-30.3, 9.3-16.3 mm
+// up), the SY-CH4-37BPM (y 31.65-35.45, 12.05-15.85 mm up), both 1.55 mm deep, and the
+// passives low down (0.5-6.6 mm up, ~1 mm deep).
 module mems_blade_mock() {
     module box(x0, x1, y0, y1, h0, h1) translate([bx(x0), by(y0), z_board - h1]) cube([x1 - x0, y1 - y0, h1 - h0]);
-    box(64.85, 66.45, 24.8, 36.2, 0, 16.8);
-    box(66.45, 68.0, 25.3, 30.3, 9.3, 16.3);
-    box(66.45, 68.0, 31.65, 35.45, 12.05, 15.85);
-    box(66.45, 67.45, 25.0, 36.0, 0.5, 6.6);
+    box(65.21, 66.81, 25.45, 31.95, -3.1, 0);
+    box(65.21, 66.81, 24.8, 36.2, 0, 16.8);
+    box(66.81, 68.36, 25.3, 30.3, 9.3, 16.3);
+    box(66.81, 68.36, 31.65, 35.45, 12.05, 15.85);
+    box(66.81, 67.81, 25.0, 36.0, 0.5, 6.6);
 }
 
 module back_in_place() {
@@ -626,7 +637,8 @@ module car_in_place() {
 
 part = "assembly";
 cut_x = 40;             // mounted_section: where to cut across (-D cut_x=2 shows the hook)
-if (part == "front") front();
+if (part == "none") { }  // nothing: for files that include this one
+else if (part == "front") front();
 else if (part == "back") back();
 else if (part == "car") translate([0, 0, -car_fit]) rotate([90, 0, 0]) mirror([0, 1, 0]) car();   // case side down, eyelets up
 // single parts in their assembled places (for make_assembly_html.py)

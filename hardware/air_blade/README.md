@@ -16,7 +16,12 @@ gas sensors' caps. It carries:
 
 ![parts side](preview/render_top.png)
 
-## Status: designed, not made yet
+## Status: made and fitted; tab lengthened since
+
+Made by JLCPCB in November 2026 and fitted to the first MEMS rig, where it works. The joints
+under the board were hard to solder because the tab only reached 0.5 mm below it, so on
+2026-12-02 the tab was lengthened to 1.5 mm below the board. Order new blades from the
+current files.
 
 The design passes KiCad's checks (and the build script's orientation check, below), and
 a 3D check shows it clears the case, both sensor cans and the back tray. It replaces the
@@ -35,7 +40,7 @@ and take only the archived blade.
 The board's socket, J3, is five 0.9 mm wide, 0.7 mm long pads at 1.4 mm pitch (0.5 mm
 gaps) ending at the notch's inner edge, on the **top and the bottom** of the board (a via in each pad joins
 the two). The blade's five pads are on its parts face, at the same pitch, and run from
-1.6 mm above the board's top, down the tab, to 0.5 mm below the board's bottom. With the
+1.6 mm above the board's top, down the tab, to 1.5 mm below the board's bottom. With the
 blade standing in the notch, each blade pad passes the ends of both its J3 pads at a right
 angle, and a fillet of solder across each corner joins them: ten joints in two rows,
 1.6 mm apart. The two rows are what hold the blade rigid; one row let it hinge.
@@ -64,7 +69,7 @@ pad 1 on the right, the thermistor right of the SHT40, or any part on the back.
 
 ## Shape
 
-2 layers, **1.6 mm thick**, 8.2 × 15.4 mm.
+2 layers, **1.6 mm thick**, 8.2 × 16.4 mm.
 
 - **Tip: two prongs, 1 mm apart.** The SHT40 and its capacitor are on one, the heated
   thermistor on the other, so the thermistor's warmth (2.7 mW) does not reach the SHT40.

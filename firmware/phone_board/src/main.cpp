@@ -138,7 +138,7 @@
 #error "HW_MEMS uses the ADS1115's AIN3, which HW_AIRFLOW_REF wants"
 #endif
 
-static const char *FW_VERSION = "1.1.0";
+static const char *FW_VERSION = "1.2.0";
 // Sent in the Info JSON and the CSV banner; the app, tools/serial_bridge.py and logged
 // surveys know these values, so they stay as they are.
 static const char *BOARD_ID = HW_MEMS ? "rev-f" : "rev-e";
@@ -197,7 +197,10 @@ static const float MEMS_BLADE_MAX_MV = 1850.0f;
 #define MEMS_STAGGER_MS 5000  // MEMS heaters on this long after the Figaro boost
 #endif
 #ifndef MEMS_WARMUP_MS
-#define MEMS_WARMUP_MS 3600000  // the 37BPM datasheet asks for >= 60 min before measuring
+// Same 3 min as the Figaros (WARMUP_MS). The 37BPM datasheet asks for 60 min, but on the
+// bench (2026-12-02) both MEMS channels gave a clean response ~90 s after power-up, and
+// the detector's baseline follows the slower drift that remains.
+#define MEMS_WARMUP_MS 180000
 #endif
 #ifndef MEMS_BURNIN_H
 #define MEMS_BURNIN_H 48  // cumulative heater-on hours before the MEMS data is trusted
@@ -254,6 +257,26 @@ static const float REF_R25_OHM = 100000.0f;
 static const float REF_BETA_K = 4092.0f;
 static const uint8_t AIRFLOW_OVERSAMPLE = 64;
 static const uint8_t AIRFLOW_CAL_DEFAULT_S = 60;
+// The still-air conductance G_still the index divides by is learned as the board runs:
+// air moving over the bead can only raise its conductance, so the lowest conductance the
+// board sees is still air. The floor follows a lower reading with a 60 s time constant
+// (a single reading is noisy: the bead is only 1-2 K above the air and the SHT40 is good
+// to 0.2 K) and creeps up with a 24 h one: slow enough that an hour's driving, with the
+// conductance several times the still value, moves it only a few percent, while a blade
+// that runs hotter is re-learned within a day or two. (Note the still-air conductance is
+// not one number: with the board warm in a closed case the blade's SHT40 reads warmer
+// than the air at the bead, the apparent rise shrinks, and the still-air conductance came
+// out 50 % higher than in a cooler room, 2026-11-04. The floor keeps the lowest.) It
+// starts from the value in flash, or from the default (the Murata bead on the
+// air blade reads 1.4-1.5 mW/K in a room, 2026-11-04), so the index reads from first boot,
+// and is saved when it has moved 3 % (at most every 10 min, for the flash). The manual
+// still-air calibration (opcode 0x04) still works and overrides it.
+static const float AIRFLOW_G_STILL_DEFAULT = 1.45f;             // mW/K
+static const uint32_t AIRFLOW_LEARN_SETTLE_MS = 120000;         // bead self-heating settles first
+static const float AIRFLOW_FLOOR_TAU_DOWN_S = 60.0f;
+static const float AIRFLOW_FLOOR_TAU_UP_S = 24.0f * 3600.0f;
+static const float AIRFLOW_FLOOR_SAVE_FRAC = 0.03f;
+static const uint32_t AIRFLOW_FLOOR_SAVE_MIN_MS = 600000;
 
 // ---- CO module (Winsen ZE15-CO / ZE07-CO, active upload, 9600 8N1, 1 frame/s) ----
 static const uint32_t CO_BAUD = 9600;
@@ -888,6 +911,10 @@ static bool calRunning = false;
 static uint32_t calEndMs = 0;
 static double calSum = 0;
 static uint32_t calCount = 0;
+static float airflowFloor = 0.0f;         // the learned still-air conductance (0 = not started)
+static float airflowFloorSaved = 0.0f;    // what is in flash (0 = nothing yet)
+static uint32_t airflowFloorSavedMs = 0;
+static uint32_t airflowFloorLastMs = 0;   // last reading the floor learned from
 
 static float readAdcOversampledMv(uint8_t pin, uint8_t n) {
   uint32_t acc = 0;
@@ -1225,6 +1252,8 @@ static void emitSample(uint32_t nowMs) {
         if (calCount > 0) {
           float gStill = (float)(calSum / calCount);
           airflowGStill = gStill;
+          airflowFloor = airflowFloorSaved = gStill;
+          airflowFloorSavedMs = nowMs;
           prefs.putFloat("g_still", gStill);
           refreshInfo();
           Serial.printf("Airflow still-air conductance %.4f mW/K from %lu samples (saved).\n",
@@ -1233,6 +1262,25 @@ static void emitSample(uint32_t nowMs) {
           Serial.println("Airflow calibration failed: no usable thermistor readings.");
         }
       }
+    } else if (gOk && nowMs >= AIRFLOW_LEARN_SETTLE_MS) {
+      // Self-learning floor (see AIRFLOW_G_STILL_DEFAULT): a min-follower on the conductance.
+      if (!(airflowFloor > 0.0f)) airflowFloor = airflowGStill.load();
+      float dt = airflowFloorLastMs ? (float)(nowMs - airflowFloorLastMs) * 0.001f : 0.0f;
+      if (dt > 0.0f && dt < 10.0f) {
+        float tau = g < airflowFloor ? AIRFLOW_FLOOR_TAU_DOWN_S : AIRFLOW_FLOOR_TAU_UP_S;
+        airflowFloor += (g - airflowFloor) * (dt / (tau + dt));
+        airflowGStill = airflowFloor;
+        bool moved = !(airflowFloorSaved > 0.0f) ||
+                     fabsf(airflowFloor - airflowFloorSaved) > AIRFLOW_FLOOR_SAVE_FRAC * airflowFloorSaved;
+        if (moved && nowMs - airflowFloorSavedMs >= AIRFLOW_FLOOR_SAVE_MIN_MS) {
+          airflowFloorSaved = airflowFloor;
+          airflowFloorSavedMs = nowMs;
+          prefs.putFloat("g_still", airflowFloor);
+          refreshInfo();
+          Serial.printf("Airflow still-air floor now %.4f mW/K (learned, saved).\n", (double)airflowFloor);
+        }
+      }
+      airflowFloorLastMs = nowMs;
     }
   }
 #else
@@ -1492,6 +1540,8 @@ void setup() {
   anom_init(&anomState);
   prefs.begin("anom", false);
   airflowGStill = prefs.getFloat("g_still", 0.0f);
+  airflowFloorSaved = airflowGStill.load();
+  if (!(airflowGStill.load() > 0.0f)) airflowGStill = AIRFLOW_G_STILL_DEFAULT;
 #if HW_MEMS
   memsBurnS = prefs.getUInt("mems_burn_s", 0);
   memsBurnSavedS = memsBurnS;
@@ -1588,6 +1638,10 @@ void setup() {
       break;
     }
   }
+#if HW_AIRFLOW
+  Serial.printf("Airflow still-air floor %.4f mW/K (%s); it learns the lowest conductance it sees.\n",
+                (double)airflowGStill.load(), airflowFloorSaved > 0.0f ? "from flash" : "default");
+#endif
   stage(3);
 
   initBle();

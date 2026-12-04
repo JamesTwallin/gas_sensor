@@ -48,14 +48,34 @@ showed was missing:
   beside the sensor caps.
 - **Exhaust versus gas.** Exhaust contains CO; mains gas does not.
 
-## The air blade cannot be fitted yet
+## The air blade
 
-**Do not order the current air blade** ([hardware/air_blade](../air_blade/)).
-J3, the board's socket for it, sits in a 3.8 mm gap between the two sensor cans,
-which are 13 mm tall, and its pads stop 0.3 mm short of the blade's notch. There
-is no realistic way to get a soldering iron in there and join the blade to the
-pads. The blade is being redesigned. Until then the board runs without it: the
-firmware uses the on-board SHT40 and reports no airflow.
+J3, the board's socket for the [air blade](../air_blade/), is five 0.9 mm wide, 0.7 mm
+long pads at 1.4 mm pitch between the two 13 mm tall sensor cans, running right up to
+the notch in the board's end (short, so their inner ends stay 0.55 mm from the sensor
+housings), **on both faces of the board** (a via in each pad joins the two). A
+blade standing in the notch is soldered to their ends top and bottom: two rows of
+joints 1.6 mm apart, so it cannot rock. The notch is 6.7 mm wide and 0.8 mm deep; the
+blade's 1.6 mm thickness stands 0.8 mm proud of the board's edge, which the case allows
+for.
+
+The notch's two inside corners are relieved (`NOTCH_RELIEF_R` in `gen/design.py`, added
+2026-11-14). The factory's cutter leaves every inside corner rounded, about 0.5 mm. The
+blade's tab has square corners and only 0.1 mm of room each side, so on a plain
+rectangular notch it would sit on those rounded corners and stop about 0.2 mm short of
+the pads. Each side wall is now scooped away by a 0.55 mm arc that runs into the inner
+edge without cutting behind it, so the blade lies flat against the pad ends. An
+outline-only change like this goes into the routed board with `gen/redraw_outline.py`,
+without a re-route. Worked out on the drawing, not yet tried on a real board.
+
+**Boards made from files dated before 2026-11-04** have the earlier socket: five
+0.6 mm pads at 1.0 mm pitch on the top face only, and a 5 mm notch. They take only the
+[1.0 mm-pitch blade](../../archive/air_blade_1mm_pitch/), not the current one. (Those
+made before 2026-10-22 also have the notch edge 0.3 mm short of the pads: file it back
+until the pad ends show.)
+
+Until a blade is fitted the board runs without it: the firmware uses the on-board
+SHT40 and reports no airflow.
 
 ## Layout
 
@@ -65,11 +85,10 @@ top edge, both in the middle.
 
 - **Front (right) end: the gas inlet.** The two cans, each with a 0.5 Ω heater
   shunt beside its heater-return pin (R22 above CH4, R25 between the cans), and
-  **J3**, the air blade's socket: five pads beside a notch in the board's end,
-  in the gap between the cans where the air arrives (labelled BLADE). The
-  [air blade](../air_blade/) is meant to stand in the notch, soldered to J3, and
-  poke out through a slot in the case face. See above for why that does not
-  work with the current blade.
+  **J3**, the air blade's socket: five pads on each face running up to a notch in
+  the board's end, in the gap between the cans where the air arrives (labelled
+  BLADE). The [air blade](../air_blade/) stands in the notch, soldered to the pad
+  ends top and bottom, and pokes out through a slot in the case face (see above).
 - **Analogue block, just inboard of the cans.** ADS1115 #1 (U6) and #2 (U8)
   side by side; the heated thermistor's feed (R28/C24) above them;
   U8's 3V3-monitor divider (R33/R34/C27) below; the gas-sensor load networks.
@@ -91,7 +110,7 @@ top edge, both in the middle.
 
 | | Parts | What it does |
 |---|---|---|
-| **J3** + edge notch | 5 pads, 1.0 mm pitch: heated thermistor, GND, 3V3, SCL, SDA | socket for the [air blade](../air_blade/): an outside-air SHT40 (0x46, or 0x45) and the heated airflow thermistor, out in the air between the sensor caps. The current blade cannot be soldered to it (see above) |
+| **J3** + edge notch | 5 pads at 1.4 mm pitch on both faces: heated thermistor, GND, 3V3, SCL, SDA | socket for the [air blade](../air_blade/): an outside-air SHT40 (0x46, or 0x45) and the heated airflow thermistor, out in the air between the sensor caps. The blade solders to the pad ends (see above) |
 | R28 1k, C24 | | feed the blade's heated thermistor 2.7 mW (about 1 °C above the air) |
 | **U6** AIN2 | | reads the heated thermistor (16-bit); AIN3 is spare |
 | GPIO1 / GPIO2 | C13, C14 at the pins | read VBAT and the heater rail on the ESP32's own ADC |
@@ -168,7 +187,8 @@ both ADS1115s, the air blade socket, the LPG shunt and the monitor capacitors
 (where the ground fill cannot reach).
 
 The air blade socket (J3) uses a project footprint,
-`lib/phone_board.pretty/BladeSocket_1x05_P1.0mm`, and the notch is `NOTCHES` in
+`lib/phone_board.pretty/BladeSocket_1x05_P1.4mm` (pads on F.Cu and B.Cu; the vias
+that join them are in `PREROUTE_VIAS`), and the notch is `NOTCHES` in
 `gen/design.py`.
 
 `route.py` needs the `JAVA` and `FREEROUTING` environment variables set to the
@@ -177,7 +197,12 @@ Java 25 runtime and the Freerouting 2.4.1 jar.
 Checks: `kicad-cli pcb drc --schematic-parity board.kicad_pcb` and
 `kicad-cli sch erc board.kicad_sch`.
 
-Last run (2026-10-10, after adding the air blade socket and notch):
+The copper-to-edge rule (0.3 mm) is in `board.kicad_dru`, written by
+`build_pcb.py`, because J3's pads are allowed right up to the notch edge.
+
+Last run (2026-11-04, after giving J3 its two-face 1.4 mm socket; its 3V3, SCL and
+SDA are hand-routed to the ADC in `PREROUTE` because Freerouting kept leaving one
+of them open, run to run):
 `kicad-cli pcb drc --schematic-parity` reports **0 violations, 0 unconnected
 items, 0 schematic/board mismatches**; `kicad-cli sch erc` reports **0 errors,
 0 warnings**; `gen/jlc_align.py` has corrected the CPL against LCSC's
@@ -194,8 +219,8 @@ the checks.
    corrected for JLC's library by `gen/jlc_align.py`; still look over the preview,
    especially the pin-1 dots). Parts that are easy to miss in the BOM: the 0.5 Ω
    0603 shunts (FRL0603FR500TS, C2934253) and the second ADS1115 (C37593).
-   **Do not order the current [air blade](../air_blade/)** with it: it cannot
-   be soldered to J3 (see [above](#the-air-blade-cannot-be-fitted-yet)).
+   The [air blade](../air_blade/) is a separate order (its own panel, see
+   [above](#the-air-blade)).
 3. **Solder yourself:**
    - **Figaro TGS2611-E00 (S1, CH4) and TGS2610-D00 (S2, LPG)**, from RS
      Components (134-6647 and 134-6641). Burn them in for 4–7 days.
@@ -218,8 +243,8 @@ it stays at 0 V until the firmware drives GPIO7 high.
 - The battery charger draws a little from the cell even when the board is off,
   the charge current is fixed at 500 mA, and the schematic is joined up by net
   labels rather than drawn wires.
-- **The air blade cannot be fitted yet** (see above), so the airflow and
-  outside-air readings are untested on this board.
+- **The current air blade has been made** (November 2026) and works on the MEMS rig. Boards
+  made from files dated before 2026-11-04 take only the older 1.0 mm blade.
 - Still to be measured:
   - whether the heater current changes measurably with airflow (Figaro does not
     publish the heater's temperature coefficient);

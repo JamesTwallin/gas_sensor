@@ -1,11 +1,12 @@
 // The hero state card, the two chart cards and the read-out tiles.
 
-import { TGS2610, TGS2611, fmtPpm } from '../core/ppm';
+import { useState } from 'react';
+import { CALIBRATED_TO_PPM, fmtFieldPpm } from '../core/fieldCal';
 import { batteryPercent } from '../core/simulator';
 import type { AppController, UiState } from '../controller';
 import { LIVE_SPAN_MS, OVERVIEW_SPAN_MS } from '../controller';
-import { LiveChart, SlopeChart, SlopeOverviewChart } from './charts';
-import { Card, Legend, Tile } from './components';
+import { LiveChart, PpmChart, SlopeChart, SlopeOverviewChart } from './charts';
+import { Btn, Card, Legend, SegmentedTabs, Tile, type IconName } from './components';
 import { fmtDuration, signed } from './format';
 import { Box, Text } from './restyle';
 import type { Theme } from './theme';
@@ -13,6 +14,13 @@ import type { Theme } from './theme';
 const SLOPE_HEIGHT = 132;
 const VRL_HEIGHT = 96;
 const OVERVIEW_HEIGHT = 76;
+const PPM_HEIGHT = 200;
+
+type ChartMode = 'raw' | 'ppm';
+const CHART_MODES: { key: ChartMode; label: string; icon: IconName }[] = [
+  { key: 'ppm', label: 'ppm', icon: 'molecule' },
+  { key: 'raw', label: 'Raw', icon: 'chart-line-variant' },
+];
 
 const kohm = (r: number | null): [string, string] =>
   r === null ? ['—', ''] : r >= 1e6 ? [(r / 1e6).toFixed(2), 'MΩ'] : [(r / 1000).toFixed(1), 'kΩ'];
@@ -94,6 +102,7 @@ export function LiveScreen({
   controller: AppController;
   theme: Theme;
 }) {
+  const [chartMode, setChartMode] = useState<ChartMode>('ppm');
   const look = cardLook(state, theme);
   const out = state.lastOut;
   const s = state.lastSample;
@@ -106,9 +115,14 @@ export function LiveScreen({
 
   return (
     <Box gap="m">
-      {/* Fixed height whatever the state, so WARMUP -> RUNNING never moves the charts. */}
+      {/* The headline: approximate methane in ppm, as large as the page gets. */}
+      <MethaneCard state={state} controller={controller} theme={theme} />
+
+      {/* The sensor state and slope, compact. Fixed height whatever the state, so
+          WARMUP -> RUNNING never moves the charts. Still turns red on a spike. */}
       <Box
-        height={172}
+        minHeight={112}
+        paddingVertical="s"
         justifyContent="center"
         borderRadius="xl"
         borderWidth={2}
@@ -118,19 +132,21 @@ export function LiveScreen({
         <Text variant="eyebrow" numberOfLines={1} style={{ color: look.fgMuted }}>
           {look.eyebrow}
         </Text>
-        <Text
-          variant="stateWord"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          style={{ color: look.fg, fontSize: look.big ? 68 : 34, lineHeight: look.big ? 74 : 42 }}
-        >
-          {look.word}
-        </Text>
-        <Text variant="stateSub" numberOfLines={1} style={{ color: look.fg }}>
-          {look.sub}
-        </Text>
+        <Box flexDirection="row" alignItems="baseline" gap="s">
+          <Text
+            variant="stateWord"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={{ color: look.fg, fontSize: look.big ? 34 : 24, lineHeight: look.big ? 40 : 30, flexShrink: 0 }}
+          >
+            {look.word}
+          </Text>
+          <Text variant="stateLine" numberOfLines={1} style={{ color: look.fg, flexShrink: 1 }}>
+            {look.sub}
+          </Text>
+        </Box>
         {/* The third line is either the progress bar or the LPG line; the slot is always there. */}
-        <Box height={26} justifyContent="center" marginTop="xs">
+        <Box height={22} justifyContent="center" marginTop="xxs">
           {look.progress !== null ? (
             <Box height={8} borderRadius="pill" overflow="hidden" style={{ backgroundColor: theme.surface2 }}>
               <Box height="100%" borderRadius="pill" style={{ width: `${look.progress * 100}%`, backgroundColor: theme.accent }} />
@@ -143,63 +159,105 @@ export function LiveScreen({
         </Box>
       </Box>
 
+      <SegmentedTabs theme={theme} items={CHART_MODES} value={chartMode} onChange={setChartMode} />
+
+      {chartMode === 'ppm' && (
+        <Card theme={theme} title="Methane · ppm (approx.)" right={<Legend items={[['estimate', theme.ch4]]} />}>
+          <PpmChart points={controller.livePoints()} now={now} spanMs={LIVE_SPAN_MS} height={PPM_HEIGHT} theme={theme} />
+          <Text variant="tileKey" paddingTop="xs">
+            {`Peak · last ${Math.round(OVERVIEW_SPAN_MS / 60000)} min`}
+          </Text>
+          <PpmChart
+            points={controller.overviewPoints()}
+            now={now}
+            spanMs={OVERVIEW_SPAN_MS}
+            height={OVERVIEW_HEIGHT + 24}
+            theme={theme}
+            overview
+          />
+          <Text variant="legend" paddingTop="xs">
+            Even scale up to 10 ppm, stretched above. Clean outdoor air is about 2 ppm.
+          </Text>
+        </Card>
+      )}
+
       {/* One card per channel: they respond with different slopes, so each gets
           its own axes. Slope first (it is the reading), the VRL trace under it
           for context, then the peak slope over the longer window. */}
-      {(
-        [
-          ['ch4', 'Methane', 'CH4'],
-          ['lpg', 'LP gas', 'LPG'],
-        ] as const
-      ).map(([series, name, short]) => (
+      {chartMode === 'raw' &&
+        (
+          [
+            ['ch4', 'Methane', 'CH4'],
+            ['lpg', 'LP gas', 'LPG'],
+          ] as const
+        ).map(([series, name, short]) => (
+          <Card
+            key={series}
+            theme={theme}
+            title={`${name} slope · mV/s`}
+            right={
+              <Legend
+                items={[
+                  ['slope', theme.slope],
+                  ['over threshold', theme.critical],
+                  [`${short} VRL`, theme[series]],
+                ]}
+              />
+            }
+          >
+            <SlopeChart
+              points={controller.livePoints()}
+              now={now}
+              spanMs={LIVE_SPAN_MS}
+              height={SLOPE_HEIGHT}
+              series={series}
+              theme={theme}
+              thresholdMvPerS={state.spikes[series].thresholdMvPerS}
+            />
+            <Text variant="tileKey" paddingTop="xs">
+              {`${short} VRL`}
+            </Text>
+            <LiveChart points={controller.livePoints()} now={now} spanMs={LIVE_SPAN_MS} height={VRL_HEIGHT} series={series} theme={theme} />
+            <Text variant="tileKey" paddingTop="xs">
+              {`Peak slope · last ${Math.round(OVERVIEW_SPAN_MS / 60000)} min`}
+            </Text>
+            <SlopeOverviewChart
+              points={controller.overviewPoints()}
+              now={now}
+              spanMs={OVERVIEW_SPAN_MS}
+              height={OVERVIEW_HEIGHT}
+              series={series}
+              theme={theme}
+              thresholdMvPerS={state.spikes[series].thresholdMvPerS}
+            />
+          </Card>
+        ))}
+
+      {/* MEMS blade (board_mems with a blade fitted): both channels' VRL, each on its own axes. */}
+      {state.lastMems && (
         <Card
-          key={series}
           theme={theme}
-          title={`${name} slope · mV/s`}
+          title="MEMS blade · VRL mV"
           right={
             <Legend
               items={[
-                ['slope', theme.slope],
-                ['over threshold', theme.critical],
-                [`${short} VRL`, theme[series]],
+                ['37BPM', theme.memsA],
+                ['MiCS-5524', theme.memsB],
               ]}
             />
           }
         >
-          <SlopeChart
-            points={controller.livePoints()}
-            now={now}
-            spanMs={LIVE_SPAN_MS}
-            height={SLOPE_HEIGHT}
-            series={series}
-            theme={theme}
-            thresholdMvPerS={state.spikes[series].thresholdMvPerS}
-          />
+          <Text variant="tileKey">37BPM (CH4)</Text>
+          <LiveChart points={controller.livePoints()} now={now} spanMs={LIVE_SPAN_MS} height={VRL_HEIGHT} series="memsA" theme={theme} />
           <Text variant="tileKey" paddingTop="xs">
-            {`${short} VRL`}
+            MiCS-5524
           </Text>
-          <LiveChart
-            points={controller.livePoints()}
-            now={now}
-            spanMs={LIVE_SPAN_MS}
-            height={VRL_HEIGHT}
-            series={series}
-            theme={theme}
-          />
-          <Text variant="tileKey" paddingTop="xs">
-            {`Peak slope · last ${Math.round(OVERVIEW_SPAN_MS / 60000)} min`}
+          <LiveChart points={controller.livePoints()} now={now} spanMs={LIVE_SPAN_MS} height={VRL_HEIGHT} series="memsB" theme={theme} />
+          <Text variant="legend" paddingTop="xs">
+            Rises with gas, like the Figaro traces. Not used for detection for the first 3 minutes after power-up.
           </Text>
-          <SlopeOverviewChart
-            points={controller.overviewPoints()}
-            now={now}
-            spanMs={OVERVIEW_SPAN_MS}
-            height={OVERVIEW_HEIGHT}
-            series={series}
-            theme={theme}
-            thresholdMvPerS={state.spikes[series].thresholdMvPerS}
-          />
         </Card>
-      ))}
+      )}
 
       <Box gap="s">
         <Text variant="eyebrow" paddingLeft="xs">
@@ -242,19 +300,6 @@ export function LiveScreen({
         </Box>
       </Box>
 
-      <Box gap="s">
-        <Box flexDirection="row" alignItems="baseline" justifyContent="space-between" paddingHorizontal="xs">
-          <Text variant="eyebrow">Concentration</Text>
-          <Text variant="legend" numberOfLines={1}>
-            {state.calibration.ch4 || state.calibration.lpg ? 'datasheet curve, calibrated' : 'datasheet curve, uncalibrated'}
-          </Text>
-        </Box>
-        <Box flexDirection="row" flexWrap="wrap" gap="s">
-          <Tile theme={theme} label="Methane" value={fmtPpm(state.lastPpm.ch4, TGS2611)} unit="ppm" />
-          <Tile theme={theme} label="LP gas (as iso-butane)" value={fmtPpm(state.lastPpm.lpg, TGS2610)} unit="ppm" />
-        </Box>
-      </Box>
-
       {state.lastMems && <MemsTiles mems={state.lastMems} theme={theme} />}
 
       <Box gap="s">
@@ -283,20 +328,71 @@ export function LiveScreen({
   );
 }
 
+/**
+ * Approximate methane from the field calibration (core/fieldCal.ts), in the big
+ * card at the top of the page. The legend says how far to trust it.
+ */
+function MethaneCard({ state, controller, theme }: { state: UiState; controller: AppController; theme: Theme }) {
+  const f = state.fieldPpm;
+  const legend =
+    f.best === null
+      ? 'waiting for sensor'
+      : f.settling
+        ? 'settling'
+        : f.best > CALIBRATED_TO_PPM
+          ? 'beyond calibration'
+          : '';
+  const from = f.bestFrom === 'ch4' ? 'from the CH4 sensor' : f.bestFrom === 'lpg' ? 'from the LPG sensor' : '';
+  const value = fmtFieldPpm(f.best);
+  return (
+    <Box
+      minHeight={196}
+      paddingVertical="m"
+      justifyContent="center"
+      borderRadius="xl"
+      borderWidth={2}
+      paddingHorizontal="l"
+      style={{ backgroundColor: theme.surface, borderColor: theme.surface }}
+    >
+      <Box flexDirection="row" alignItems="baseline" justifyContent="space-between" gap="s">
+        <Text variant="eyebrow" numberOfLines={1} style={{ color: theme.textMuted }}>
+          Methane (approx.)
+        </Text>
+        <Text variant="legend" numberOfLines={1} flexShrink={1}>
+          {legend}
+        </Text>
+      </Box>
+      <Box flexDirection="row" alignItems="baseline" gap="s">
+        <Text
+          variant="stateWord"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ color: theme.text, fontSize: 68, lineHeight: 74, flexShrink: 1 }}
+        >
+          {value}
+        </Text>
+        {value !== '—' && (
+          <Text variant="stateSub" style={{ color: theme.text }}>
+            ppm
+          </Text>
+        )}
+      </Box>
+      <Box flexDirection="row" alignItems="center" justifyContent="space-between" gap="s" marginTop="xs">
+        <Text variant="stateLine" numberOfLines={1} flexShrink={1} style={{ color: theme.textMuted }}>
+          {from || 'clean air is about 2 ppm'}
+        </Text>
+        <Btn theme={theme} title="Set clean air" disabled={f.best === null} onPress={() => controller.setCleanAir()} />
+      </Box>
+    </Box>
+  );
+}
+
 /** Rev F MEMS blade: resistance per sensor and the blade's state. Shown only when the board sends Gas2. */
 function MemsTiles({ mems, theme }: { mems: NonNullable<UiState['lastMems']>; theme: Theme }) {
   const g = mems.gas2;
   const [aRs, aUnit] = kohm(mems.reading.a.rsOhm);
   const [bRs, bUnit] = kohm(mems.reading.b.rsOhm);
-  const status = !g.bladeFitted
-    ? 'no blade'
-    : !g.heaterOn
-      ? 'heater off'
-      : !g.warm
-        ? 'warming'
-        : g.burnInDone
-          ? 'ready'
-          : 'burn-in';
+  const status = !g.bladeFitted ? 'no blade' : !g.heaterOn ? 'heater off' : !g.warm ? 'warming' : g.burnInDone ? 'ready' : 'burn-in';
   return (
     <Box gap="s">
       <Text variant="eyebrow" paddingLeft="xs">

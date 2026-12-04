@@ -17,10 +17,27 @@ Writes, to tools/data/aggregate/ (or --out):
                                      every event's fingerprint (UNRESOLVED and
                                      both-channel events included, never dropped)
   passes.csv                         one row per pass through a cell
+  stack.csv                          cells crossed on 3+ passes, ranked by the
+                                     stacked residual (the median over passes of
+                                     each pass's peak z): what repeats at a place,
+                                     flagged or not, with one-off plumes averaged
+                                     away
   labels_template.csv                one row per candidate, label = unchecked
   fingerprint_library.jsonl          events from labelled candidates, one JSON
                                      object per line, for retraining and for the
                                      class fingerprint library
+
+Stacking (stack.csv) is the other way to use repetition, and it does not need the
+detector to fire. Like frame stacking in photography or trace stacking in seismic
+processing, it takes the residual seen on every pass through a cell and keeps what
+is common to them: a leak anchored to a place raises the residual a little on every
+pass and survives the median; exhaust from the car in front, a hot stop or one
+gust is large on one pass and absent on the others, so the median drops it. A cell
+needs STACK_MIN_PASSES independent passes before it is stacked. The null level to
+read a stacked value against (the 95th and 99th percentiles of the stack over all
+stacked cells) is printed with the table. A persistent exhaust spot (a junction you
+always queue at) stacks too: directions_seen and span_max_s are there to tell it
+from a leak, and the label after checking is what settles it.
 
 Labels: unchecked, confirmed_leak, rejected, other_source. A label is set after a
 candidate has been checked with a proper instrument; edit labels_template.csv
@@ -46,10 +63,13 @@ LABELS = ("unchecked", "confirmed_leak", "rejected", "other_source")
 LABEL_COLUMNS = ("cell_id", "label", "checked_utc", "instrument", "measured_ppm", "notes")
 
 CELL_M = 30.0            # cell size, metres
-PASS_GAP_S = 600.0       # re-entering a cell within 10 min is the same pass: a U-turn
+PASS_GAP_S = 60.0        # re-entering a cell more than a minute later is a new pass: a U-turn and
+                         # a second crossing is a second, mostly independent, sample of the place
                           # inside one event is not independent evidence
 TOD_BINS = ((0, 6, "night"), (6, 12, "morning"), (12, 18, "afternoon"), (18, 24, "evening"))
 AIRFLOW_BINS = (0.15, 0.5)   # index: low / medium / high (only with a thermistor)
+STACK_MIN_PASSES = 3     # a cell is stacked once it has this many independent passes
+STACK_RAISED_Z = 1.0     # a pass counts as "raised" above this peak z
 
 
 def cell_ids(lat: np.ndarray, lon: np.ndarray, cell_m: float = CELL_M) -> np.ndarray:
@@ -111,6 +131,7 @@ def survey_passes(sv: rp.Survey, cfg: dict, cell_m: float):
     air = df["airflow_index"].to_numpy(float) if "airflow_index" in df.columns else np.full(len(df), np.nan)
     z = np.where(o["sigma"] > 0, o["res"] / np.where(o["sigma"] > 0, o["sigma"], 1.0), np.nan)
     anom = o["anomaly"].any(axis=1)
+    sup = o["suppressed"]
 
     # Events: tag each with the cell at its peak (the larger channel's peak).
     ev_rows = []
@@ -156,6 +177,11 @@ def survey_passes(sv: rp.Survey, cfg: dict, cell_m: float):
             # Flagged only if a channel was raised while in this cell: a long event
             # driven through many cells does not flag the ones it merely spans.
             "flagged": bool(anom[idx].any()),
+            # The detector refused to alarm here: a temperature or humidity step (the
+            # car setting off from a hot stop, a door opening). Its model overshoots
+            # during the step, so the residual is large but means nothing. The stack
+            # drops these passes.
+            "suppressed": bool(sup[idx].any()),
             "event_ids": ";".join(f"{p['survey']}#{e}" for e in ev_ids),
             "heading_octant": "" if np.all(np.isnan(hd)) else
                               "N NE E SE S SW W NW".split()[int(((np.nanmedian(hd) + 22.5) % 360) // 45)],
@@ -207,6 +233,61 @@ def score_cells(passes: pd.DataFrame, events: pd.DataFrame, k_on: float) -> pd.D
     return df
 
 
+def stack_cells(passes: pd.DataFrame, min_passes: int = STACK_MIN_PASSES) -> pd.DataFrame:
+    """Stack the per-pass residuals of every cell crossed min_passes times or more.
+
+    stack_peak_z is the median over passes of the pass's peak z (the larger
+    channel); stack_mean_z the same for the pass's mean z. A median, not a mean, so
+    one huge pass cannot lift a cell on its own: it takes more than half the passes
+    raised. weakest_peak_z is the lowest pass, fraction_raised the share of passes
+    with peak z above STACK_RAISED_Z. No detector flag is needed: this is the place
+    to look for leaks too weak to flag on any single pass.
+
+    Passes the detector suppressed (a temperature or humidity step in progress) are
+    left out before stacking and counted in suppressed_passes. Without this the top
+    of the stack is the road out of wherever the car is regularly parked: the sensor
+    cools 10-15 K in half a minute on every departure, the model overshoots, and the
+    same 'rise' repeats on every pass."""
+    if not len(passes):
+        return pd.DataFrame()
+    p = passes.copy()
+    if "suppressed" in p.columns:
+        n_sup = p.groupby("cell_id").suppressed.sum()
+        p = p[~p.suppressed.astype(bool)]
+    else:
+        n_sup = pd.Series(dtype=int)
+    p["peak_z"] = np.maximum(p.ch4_peak_z, p.lpg_peak_z)
+    p["mean_z"] = np.maximum(p.ch4_mean_z, p.lpg_mean_z)
+    p["ch4_led"] = p.ch4_peak_z > p.lpg_peak_z
+    out = []
+    for cell, g in p.groupby("cell_id"):
+        n = len(g)
+        if n < min_passes:
+            continue
+        lat, lon = cell_centre(cell)
+        out.append({
+            "cell_id": cell, "lat": round(lat, 6), "lon": round(lon, 6),
+            "stack_peak_z": round(float(g.peak_z.median()), 3),
+            "stack_mean_z": round(float(g.mean_z.median()), 3),
+            "passes": n, "surveys": int(g.survey.nunique()),
+            "fraction_raised": round(float((g.peak_z > STACK_RAISED_Z).mean()), 3),
+            "weakest_peak_z": round(float(g.peak_z.min()), 2),
+            "strongest_peak_z": round(float(g.peak_z.max()), 2),
+            "flagged_passes": int(g.flagged.sum()),
+            "suppressed_passes": int(n_sup.get(cell, 0)),
+            "ch4_led_fraction": round(float(g.ch4_led.mean()), 2),
+            "span_max_s": round(float(g.span_s.max()), 1),   # a long one is a stop in the cell
+            "times_of_day_seen": ";".join(sorted(set(g.time_of_day.dropna()) - {""})),
+            "directions_seen": ";".join(sorted(set(g.heading_octant.dropna().astype(str)) - {""})),
+            "label": "unchecked",
+        })
+    df = pd.DataFrame(out)
+    if len(df):
+        df = df.sort_values(["stack_peak_z", "stack_mean_z"], ascending=False).reset_index(drop=True)
+        df.insert(0, "rank", np.arange(1, len(df) + 1))
+    return df
+
+
 def merge_labels(cands: pd.DataFrame, labels_path: Path | None) -> pd.DataFrame:
     if labels_path is None or not labels_path.exists() or not len(cands):
         return cands
@@ -228,6 +309,8 @@ def main(argv=None) -> None:
     ap.add_argument("--labels", type=Path, help="labels CSV: " + ",".join(LABEL_COLUMNS))
     ap.add_argument("--out", type=Path, default=rp.TOOLS / "data" / "aggregate")
     ap.add_argument("--cell-m", type=float, default=CELL_M)
+    ap.add_argument("--stack-min-passes", type=int, default=STACK_MIN_PASSES,
+                    help="passes through a cell before it is stacked (default %(default)s)")
     args = ap.parse_args(argv)
 
     cfg = rp.config()
@@ -248,10 +331,12 @@ def main(argv=None) -> None:
     passes = pd.DataFrame(all_p)
     events = pd.DataFrame(all_e)
     cands = merge_labels(score_cells(passes, events, cfg["ANOM_K_ON"]), args.labels)
+    stack = merge_labels(stack_cells(passes, args.stack_min_passes), args.labels)
 
     args.out.mkdir(parents=True, exist_ok=True)
     passes.to_csv(args.out / "passes.csv", index=False)
     cands.to_csv(args.out / "candidates.csv", index=False)
+    stack.to_csv(args.out / "stack.csv", index=False)
     blob = []
     for _, c in cands.iterrows():
         evs = events[events.cell_id == c.cell_id] if len(events) else events
@@ -280,6 +365,13 @@ def main(argv=None) -> None:
         cols = ["rank", "cell_id", "score", "passes", "flagged_passes", "weakest_peak_z_flagged_passes",
                 "times_of_day_flagged", "directions_flagged", "event_classes", "label"]
         print(cands[cols].head(15).to_string(index=False))
+    if len(stack):
+        q95, q99 = stack.stack_peak_z.quantile([0.95, 0.99])
+        print(f"\nstack: {len(stack)} cells with {args.stack_min_passes}+ passes; stacked peak z 95th pct {q95:.2f}, "
+              f"99th pct {q99:.2f} (read the table against these)")
+        cols = ["rank", "cell_id", "stack_peak_z", "stack_mean_z", "passes", "surveys", "fraction_raised",
+                "weakest_peak_z", "strongest_peak_z", "span_max_s", "directions_seen", "label"]
+        print(stack[cols].head(15).to_string(index=False))
 
 
 if __name__ == "__main__":

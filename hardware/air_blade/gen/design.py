@@ -10,7 +10,7 @@ outside air level with the sensor caps. It carries:
     SHT40 at 0x44 reads the case air), and the ambient the airflow reading needs;
   - C1, U1's decoupling capacitor.
 Five pads on its front face, at J3's 1.4 mm pitch, run from 1.6 mm above the board's
-top surface down the tab to 0.5 mm below the board's bottom. So each pad passes the
+top surface down the tab to 1.5 mm below the board's bottom. So each pad passes the
 ends of BOTH of its J3 pads, the one on the board's top and its twin on the bottom, at
 a right angle, and solders across both corners: two rows of joints 1.6 mm apart, which
 is what stops the blade rocking. The board's notch edge is flush with J3's pad ends.
@@ -32,7 +32,7 @@ would put GND on SCL.
 
 Coordinates (mm, KiCad: x right, y down) are the blade's own, seen from its parts side:
 blade x = board y - 12.65, and blade y = 13.3 - height above the board's top (tip at
-y 0, board top at y 13.3, board bottom at 14.9, bottom of the tab at 15.4). The parts
+y 0, board top at y 13.3, board bottom at 14.9, bottom of the tab at 16.4). The parts
 (F.Cu) face the middle of the board (-x); the blade's front face stands at board x
 BLADE_X, against the notch edge. J3 pad n (board y 15.5 + 1.4 (n - 3)) meets blade
 pad n at blade x 2.85 + 1.4 (n - 3).
@@ -49,8 +49,10 @@ BLOCKS = ["blade"]
 BLADE_X = 65.21          # board x of the front face: the notch edge, flush with J3's pad ends
 BOARD_TOP_Y = 13.3       # blade y of the board's top surface
 BOARD_T = 1.6            # the board's thickness
-TAB_BELOW = 0.5          # the tab reaches this far below the board's bottom, past J3's bottom pads
-BLADE_H = round(BOARD_TOP_Y + BOARD_T + TAB_BELOW, 4)   # 15.4: the bottom of the tab
+TAB_BELOW = 1.5          # the tab reaches this far below the board's bottom, past J3's bottom pads
+                         # (0.5 until 2026-12-02: too little pad under the board for the bottom fillets;
+                         # the case has ~3 mm there, the battery-lead gap past the divider's end)
+BLADE_H = round(BOARD_TOP_Y + BOARD_T + TAB_BELOW, 4)   # 16.4: the bottom of the tab
 
 
 def bx(board_y):

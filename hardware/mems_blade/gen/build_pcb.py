@@ -1,5 +1,5 @@
-"""Generate the MEMS blade's .kicad_pcb from design.py (copied from the air blade's gen/,
-which added a polygon outline and a board thickness to rev E's).
+"""Generate the MEMS blade's .kicad_pcb from design.py (the air blade's gen/build_pcb.py
+with this blade's orientation check).
 
 Loads every footprint, assigns pad nets from the same pin->net map the
 schematic uses, links each footprint to its schematic symbol UUID, places it
@@ -60,7 +60,7 @@ def write_project():
                          "silk_text_thickness": 0.12},
             "rules": {"min_clearance": rules["min_clearance"], "min_track_width": rules["min_track"],
                       "min_via_diameter": rules["min_via_d"], "min_through_hole_diameter": rules["min_drill"],
-                      "min_via_annular_width": rules["min_annular"], "min_copper_edge_clearance": 0.3,
+                      "min_via_annular_width": rules["min_annular"], "min_copper_edge_clearance": rules.get("copper_edge", 0.3),
                       "min_hole_clearance": 0.2, "min_hole_to_hole": 0.25,
                       "min_silk_clearance": 0.0, "min_text_height": 0.6, "min_text_thickness": 0.08,
                       "min_microvia_diameter": 0.2, "min_microvia_drill": 0.1,
@@ -82,6 +82,9 @@ def write_project():
     }
     with open(os.path.join(PROJECT_DIR, design.PROJECT + ".kicad_pro"), "w") as f:
         json.dump(pro, f, indent=2)
+    if getattr(design, "DRU", None):  # custom rules, e.g. pads allowed up to an edge
+        with open(os.path.join(PROJECT_DIR, design.PROJECT + ".kicad_dru"), "w", newline="\n") as f:
+            f.write(design.DRU)
 
 
 def rounded_rect(board, x0, y0, x1, y1, r, layer, notches=()):
@@ -197,8 +200,7 @@ def main():
             if n:
                 pad.SetNet(net(n))
             elif pad.GetNumber() in pin_names:
-                # match eeschema's name for a no-connect pin so parity checks pass (it drops
-                # a pin name that only repeats the pin number)
+                # match eeschema's name for a no-connect pin so parity checks pass
                 # eeschema writes a "/" in a pin name as "{slash}" in the net name
                 pname = pin_names[pad.GetNumber()].replace("/", "{slash}")
                 label = f"{part.ref}-{pname}-Pad{pad.GetNumber()}" if pname not in ("", "~", pad.GetNumber())                     else f"{part.ref}-Pad{pad.GetNumber()}"
@@ -271,11 +273,47 @@ def main():
         board.Add(via)
 
     add_silk(board)
+    check_orientation(board)
 
     out = os.path.join(PROJECT_DIR, design.PROJECT + ".kicad_pcb")
     board.Save(out)
     write_project()  # after Save, which rewrites the .kicad_pro with defaults
     print(f"wrote {out}: {len(board.GetFootprints())} footprints, {len(nets)} nets")
+
+
+def check_orientation(board):
+    """The first drawing of this blade was mirror-image (the view from behind the board), as
+    the first air blades were. Seen from the parts side (F.Cu, the side KiCad draws x-right),
+    pad 1 (sensor A's tap) must be the RIGHTMOST of J1's pads, the methane sensor U1 left of
+    the MiCS-5524 U2, J1 and its pads on the back (B.Cu, facing J5) and every other part on
+    F.Cu. See ORIENTATION in design.py."""
+    fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    pads = {}
+    for p in fps["J1"].Pads():
+        pads.setdefault(p.GetNumber(), []).append(p)
+
+    def x(n):
+        return max(pcbnew.ToMM(p.GetPosition().x) for p in pads[n])
+
+    problems = []
+    if not (x("1") > x("2") > x("3") > x("4") > x("5")):
+        problems.append("J1's pads do not run 1..5 right to left")
+    if pads["1"][0].GetNetname() != "/MEMS_A_TAP":
+        problems.append(f"J1 pad 1 is {pads['1'][0].GetNetname()}, not /MEMS_A_TAP")
+    if fps["U1"].GetPosition().x >= fps["U2"].GetPosition().x:
+        problems.append("the methane sensor U1 is not left of the MiCS-5524 U2")
+    if fps["J1"].GetLayer() != pcbnew.B_Cu:
+        problems.append("J1 is not on the back")
+    for p in fps["J1"].Pads():
+        if not p.IsOnLayer(pcbnew.B_Cu) or p.IsOnLayer(pcbnew.F_Cu):
+            problems.append(f"J1 pad {p.GetNumber()} is not on the back only")
+    for ref, fp in fps.items():
+        if ref != "J1" and fp.GetLayer() != pcbnew.F_Cu:
+            problems.append(f"{ref} is on the back")
+    if problems:
+        raise SystemExit("MIRRORED? " + "; ".join(problems))
+    print("orientation OK: pad 1 (MEMS_A_TAP) and the MiCS-5524 are on the right seen from the parts side;"
+          " the pads are on the back, facing J5")
 
 
 def apply_attrs(fp, part):

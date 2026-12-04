@@ -1,6 +1,6 @@
 """Panelize the blade for JLCPCB assembly ("Panel by Customer").
 
-The blade (7.0 x 14.9 mm) is below JLC's minimum assembly size, and JLC's own
+The blade (8.2 x 16.4 mm) is below JLC's minimum assembly size, and JLC's own
 panel option only offers V-cut, which cannot follow the forked tip or the
 shoulders. So this script builds a 3 x 2 panel with KiKit: a 5 mm frame with
 tooling holes and fiducials, and mouse-bite tabs only on the straight body
@@ -41,7 +41,7 @@ SPACE = 2.0       # mm between blades (and between blades and the frame)
 FRAME = 5.0       # mm frame width: JLC's minimum rail for assembly
 # One tab per long side, centred in the straight stretch of body side between
 # the bottom of the fork (y = 5.8) and the shoulders (y = 11.8). KiKit's
-# "fixed" tabs are centred on the board's bounding box (y = 7.45), which is
+# "fixed" tabs are centred on the board's bounding box (y = 8.2), which is
 # inside that stretch.
 TAB_W = 1.5
 # The SDA and GND tracks run 0.2-0.35 mm inside the body sides, so the mouse-bite

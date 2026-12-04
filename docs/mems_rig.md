@@ -31,9 +31,10 @@ decides it is section 4 of [PROTOCOL.md](PROTOCOL.md), and the analysis tool is
   channels. Logs from the first board and from the board replay exactly as before.
 - **Nothing has been built.** Both the rig's board and the blade pass KiCad's checks:
   no design-rule errors, no unconnected nets, schematic and board in agreement, and a
-  clean electrical rules check. The MEMS blade was first drawn mirror-image and has
-  been redrawn; the air blade can't be fitted to the board yet and is being
-  redesigned (see "What is not proven yet").
+  clean electrical rules check. The MEMS blade was first drawn mirror-image, and was
+  redrawn on 2026-11-04 with the air blade's two-face solder joint (wider pads, a tab
+  that fills the notch, joints on both faces of the board); neither blade has been made
+  (see "What is not proven yet").
 
 ## Why: cost, and what the survey data says
 
@@ -76,7 +77,7 @@ other candidates are listed at the end.
 | Methane response | resistance falls to ~0.17 of clean air at 500 ppm (read off its curve) | weak: ~0.6-0.8 at 1000-10000 ppm (read off its curve) |
 | Response / recovery | < 20 s / < 60 s (to 70 %) | not stated |
 | Temperature and humidity | large: clean-air resistance ~2.4 times at -10 °C, ~0.6 times at 40 °C, falls with humidity | not stated |
-| Warm-up | 60 minutes after every power-up; 4 hours powered after soldering | not stated |
+| Warm-up | datasheet: 60 minutes after every power-up, 4 hours powered after soldering (the firmware uses 3 minutes, see below) | not stated |
 
 Sources: the [SY-CH4-37BPM datasheet](https://www.lcsc.com/datasheet/lcsc_datasheet_2403281610_Saiya-Sensor-SYMM-CH4-4_C22363924.pdf)
 and [MiCS-5524 datasheet](https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2310271531_Amphenol-ICC-MICS-5524_C3659348.pdf)
@@ -96,7 +97,7 @@ lets the survey decide.
 
 | | Part | What it does |
 |---|---|---|
-| **J5** + a second notch | 5 solder pads, 0.95 mm apart, between the LPG can and the H1 hole | the socket for the MEMS blade: 1 sensor A output, 2 GND, 3 3.3 V, 4 switched 5 V for the heaters, 5 sensor B output |
+| **J5** + a second notch | 5 solder pads, 1.4 mm apart, on the top and the bottom of the board, between the LPG can and the H1 hole | the socket for the MEMS blade, soldered on both faces so it cannot hinge: 1 sensor A output, 2 GND, 3 3.3 V, 4 switched 5 V for the heaters, 5 sensor B output |
 | **Q2, Q3, R37, R38** | P-MOSFET switch with a small N-MOSFET to drive it | switch 5 V from the Figaro heater rail to the blade's heaters, on GPIO12, so the firmware can turn them on after the Figaros |
 | **C32** | 1 uF | decoupling for the blade's heater feed |
 | **U6 AIN3, U8 AIN3** | the two ADCs' spare inputs | read sensor A and sensor B with 16-bit precision |
@@ -199,7 +200,9 @@ temperature sensitivity, and its residual at stops).
 
 - **Firmware:** build target `board_mems` (the `HW_MEMS` flag). It detects the
   blade at start-up and every sample, turns the MEMS heaters on 5 seconds after the
-  Figaros, waits 60 minutes before using the MEMS readings, and counts burn-in hours
+  Figaros, waits 3 minutes before using the MEMS readings (the same as the Figaros; the
+  37BPM datasheet asks for 60, but on the bench both sensors answered cleanly
+  about 90 seconds after power-up), and counts burn-in hours
   in flash. The info JSON says `"proto":2`, `"mems":0/1` and `"mems_burnin_h"`.
 - **Bluetooth:** the existing packets are unchanged, so older apps keep working.
   The MEMS data comes on a new characteristic (Gas2, `6d1a0007-...`), one 20-byte
@@ -227,6 +230,29 @@ sensor goes into production only if, at 43 to 65 km/h and at the same false-alar
 rate, its median paired SNR is at least about 0.7 times the better Figaro's and it
 detects at least as many passes as the TGS2611.
 
+## First results: kitchen test, 2 December 2026
+
+The first rig was tested indoors with all four gas sensors and the air blade
+fitted. The MEMS warm-up was 3 minutes. Over about 4.5 minutes it was given six
+short whiffs of unlit gas from a hob, plus one of human gas.
+
+- **The 37BPM caught all seven whiffs.** Its reading peaked 0.5 to 3 seconds after
+  each whiff began, against 8 to 12 seconds for the TGS2611, and was back to normal
+  in about 10 seconds.
+- **It caught one hob whiff that the TGS2611 missed.**
+- **The MiCS-5524 hardly noticed the hob gas** but jumped about 50 times on the
+  human gas, which contains hydrogen. Comparing the two MEMS sensors may therefore
+  help tell a gas leak from sewer gas or exhaust.
+- **The 37BPM's reading tops out at about 3,050 mV.** The strongest whiff hit that
+  limit.
+- **Two small bumps on the 37BPM (130 to 350 mV) had no Figaro response.** Their
+  cause is unknown. Airflow or temperature are the likely suspects, and that is
+  the kind of false alarm the outdoor survey has to measure.
+
+This is encouraging but it is a kitchen test. It does not show how the sensors do
+at the low levels found outdoors (a few ppm), at speed, or against the LI-COR
+analyser. The survey above is still what decides.
+
 ## What it costs
 
 Per unit, in pounds excluding VAT (add 20 %). The board's numbers at 5 units come
@@ -237,17 +263,17 @@ from the actual JLC order; everything marked **est.** is an estimate.
 | Main board, assembled (board or MEMS rig) | 24.80 | 10.50 est. | 6.80 est. |
 | Air blade, assembled | 2.60 | 1.35 est. | 0.90 est. |
 | MEMS blade, assembled | 9.80 est. | 6.40 est. | 5.10 est. |
-| TGS2611 (RS) | 23.33 | 20 est. | 12 est. |
-| TGS2610 (RS) | 23.3 est. | 20 est. | 12 est. |
+| TGS2611 (RS) | 23.33 | 23.33 | 23.33 |
+| TGS2610 (RS) | 23.33 | 23.33 | 23.33 |
 | Battery | 10 est. | 6 est. | 3.50 est. |
 | Case and screws | 1.20 | 1.00 est. | 0.80 est. |
 | Shipping and import fees | 7 est. | 1.50 est. | 0.50 est. |
 
 | Unit | 5 units | 50 units | 500 units |
 |---|---|---|---|
-| **(a) MEMS rig, everything** | **£102** | **£67** | **£42** |
-| **(b) Board** | **£92** | **£60** | **£37** |
-| **(c) Production, TGS2610 only** | **£69** | **£40** | **£25** |
+| **(a) MEMS rig, everything** | **£102** | **£73** | **£64** |
+| **(b) Board** | **£92** | **£67** | **£59** |
+| **(c) Production, TGS2610 only** | **£69** | **£44** | **£36** |
 | **(d) Production, one MEMS sensor only** | **£48** | **£22** | **£14** |
 
 Notes:
@@ -256,23 +282,26 @@ Notes:
 - (d) assumes the 37BPM wins and is placed on the main board by JLC (about £2.20
   each at 5, £1.30 at 500), with the air blade kept for the conditions model. If the
   MiCS-5524 won instead, add about £2 to £3.
-- At 50 units, (c) just meets the £40 target and (d) beats it easily. At 500 both do.
-- The Figaro volume prices are the biggest guess. RS only shows single-unit prices,
-  and Figaro's distributor prices for hundreds were not available.
+- Only (d) meets the £40 target: the Figaros stay at about £23 each at any volume, so
+  (b) never gets much below £60 and (c) stays above £35.
+- The Figaros don't get cheaper with volume: RS charged £23.33 each (September 2026
+  order, both models), and that price is used at every quantity.
 - Assembly cost at 50 and 500 assumes JLC's fixed fees (set-up, stencil, about $3 per
   extended part type) are spread over the batch, as they were on the 5-unit order.
 
 ## What is not proven yet
 
-- **Nothing on the MEMS rig has been built.** Both boards pass KiCad's design-rule,
-  connectivity, schematic-parity and electrical-rules checks (19 October 2026).
-- **The MEMS blade's redraw is untested.** It was first drawn mirror-image, the
+- **Only a bench test so far.** The first rig was built in November 2026 and tested
+  in a kitchen on 2 December 2026. It has not been tested outdoors, at speed, or
+  next to the LI-COR analyser.
+- **The MEMS blade fits and works.** It was first drawn mirror-image, the
   same mistake as the first batch of air blades, so its pads would have missed J5.
-  It was redrawn on 22 October 2026 with the parts the right way round and wire-leg
-  holes instead of flat pads, but no blade has been made or offered up to a board.
-- **The air blade can't be fitted yet either.** The board's J3 pads sit in a 3.8 mm
-  gap between the two 13 mm tall sensor cans, 0.3 mm short of the blade's notch, so a
-  blade can't realistically be soldered to them. The air blade is being redesigned.
+  It was redrawn on 22 October 2026 with the parts the right way round, and again on
+  4 November 2026 with the air blade's two-face joint (0.9 mm pads at 1.4 mm pitch
+  running down the tab, soldered to J5 on both faces of the board). Its build script
+  refuses a mirrored drawing and `hardware/mems_blade/gen/check_fit.py` confirms every
+  pad meets its J5 pad with the same net. The November 2026 blades soldered on correctly.
+- **The current air blade** was made in November 2026 and works on the rig.
 - **Whether either MEMS sensor sees a leak at speed.** That is the point of the
   survey.
 - **The load resistors** (20 k and 200 k) are chosen from datasheet ranges. Once a
@@ -283,8 +312,14 @@ Notes:
 - **The heat from the LPG can at stops** is an estimate.
 - **The 37BPM is thinly stocked** (71 at LCSC). Reserve the parts in your JLC
   parts library before ordering.
-- **The MEMS blade's soldered-on foot** is the same right-angle joint as the air
-  blade's, on a wider, taller blade: it has not been tried.
+- **The MEMS blade's solder joint** is the air blade's two-row joint on a wider,
+  taller blade. The air blade's earlier single-row joint worked loose and fell off; the
+  two-row one has not been soldered yet on either blade.
+- **The notch corners** on the rig's board were reshaped on 14 November 2026. The
+  factory's cutter leaves inside corners rounded, and the blades' square tabs would have
+  sat on them, about 0.2 mm short of the socket pads. Each corner now has a small scoop
+  cut out of the notch's side so the blade lies flat against the pads. Worked out on the
+  drawing, not yet tried on a real board.
 - **The blade's panel tabs** sit about level with the case face; the nubs must be
   filed flush or they catch in the slot.
 
@@ -311,8 +346,8 @@ Candidates looked at and not chosen (checked 19 October 2026):
 
 ## Building and ordering
 
-Not yet: the air blade has to be redesigned first, and the redrawn MEMS blade is
-untested (see above). When ready:
+Not yet: the current air blade has not been tried on a board, and the redrawn MEMS
+blade is untested (see above). When ready:
 
 - **Board:** [hardware/board_mems](../hardware/board_mems/). Upload
   `production/gerbers.zip`, `bom.csv` and `cpl.csv` to JLCPCB as for the board.

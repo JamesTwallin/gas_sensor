@@ -346,6 +346,7 @@ void anom_step(anom_state *s, const anom_input *in, anom_output *out) {
     s->suppress_armed = 1;
   }
   uint8_t suppressed = s->suppress_armed && ms_diff(s->suppress_until_ms, t) > 0;
+  uint8_t blocked = 0;   // the raw-rise gate stopped a would-be detection on some channel
   if (tr > R(ANOM_THERMAL_T_RATE) || ar > R(ANOM_THERMAL_AH_RATE)) {
     s->last_step_ms = t;
     s->step_seen = 1;
@@ -404,7 +405,14 @@ void anom_step(anom_state *s, const anom_input *in, anom_output *out) {
     anom_real res = model_res;
     if (ANOM_RES_HP_TAU_S > 0) res = model_res - ch->res_ref;
     anom_real sig = ch->sigma;
-    uint8_t exceed = c_ready && res > K_ON[c] * sig;
+    // Gas raises the reading itself. A residual that comes mostly from the prediction
+    // moving (the model overshooting a temperature step) is not gas: the reading's own
+    // short-timescale rise must carry RAW_FRAC of the residual.
+    anom_real raw = (ANOM_RES_HP_TAU_S > 0) ? target - ch->raw_ref : target;
+    uint8_t gas_like = !(ANOM_RAW_FRAC > 0) || raw > R(ANOM_RAW_FRAC) * res;
+    uint8_t exceed = c_ready && res > K_ON[c] * sig && gas_like;
+    // The gate blocked what would have been a detection: report it as suppressed.
+    if (c_ready && res > K_ON[c] * sig && !gas_like) blocked = 1;
 
     if (exceed && !suppressed) {
       if (!ch->in_run) {
@@ -424,18 +432,23 @@ void anom_step(anom_state *s, const anom_input *in, anom_output *out) {
     ch->above_lead = above;
 
     // Baseline: frozen while the channel is anomalous, up to FREEZE_MAX_S.
-    uint8_t hold = exceed || ch->active || (c_ready && res > K_HOLD[c] * sig);
+    uint8_t hold = exceed || ch->active || (c_ready && gas_like && res > K_HOLD[c] * sig);
     uint8_t learn = 1;
     if (!hold) {
       ch->base += alpha(dt_c, R(ANOM_TAU_BASE_S)) * (in->gas_mv[c] - ch->base);
-      if (ANOM_RES_HP_TAU_S > 0) ch->res_ref += alpha(dt_c, R(ANOM_RES_HP_TAU_S)) * (model_res - ch->res_ref);
+      if (ANOM_RES_HP_TAU_S > 0) {
+        ch->res_ref += alpha(dt_c, R(ANOM_RES_HP_TAU_S)) * (model_res - ch->res_ref);
+        ch->raw_ref += alpha(dt_c, R(ANOM_RES_HP_TAU_S)) * (target - ch->raw_ref);
+      }
       ch->freeze_s = R(0);
     } else {
       ch->freeze_s += dt_c;
       if (ch->freeze_s > R(ANOM_FREEZE_MAX_S)) {
         ch->base += alpha(dt_c, R(ANOM_TAU_RESUME_S)) * (in->gas_mv[c] - ch->base);
-        if (ANOM_RES_HP_TAU_S > 0)
+        if (ANOM_RES_HP_TAU_S > 0) {
           ch->res_ref += alpha(dt_c, R(ANOM_TAU_RESUME_S)) * (model_res - ch->res_ref);
+          ch->raw_ref += alpha(dt_c, R(ANOM_TAU_RESUME_S)) * (target - ch->raw_ref);
+        }
       } else {
         learn = 0;
       }
@@ -458,7 +471,7 @@ void anom_step(anom_state *s, const anom_input *in, anom_output *out) {
     for (int c = 0; c < ANOM_NCH; c++) update_sigma(&s->ch[c], SIGMA_FLOOR[c]);
   }
   out->ready = ready;
-  out->suppressed = suppressed;
+  out->suppressed = suppressed || blocked;
 
   // ---- Event: open while either Figaro channel is raised, then fingerprint ----
   uint8_t any_active = s->ch[ANOM_CH4].active || s->ch[ANOM_LPG].active;

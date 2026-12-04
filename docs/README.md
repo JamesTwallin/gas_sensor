@@ -9,6 +9,9 @@ Project documentation that does not belong in code:
 - [sensors.md](sensors.md) — Figaro TGS2611 / TGS2610 behaviour notes: why
   absolute ppm is only indicative, the humidity confounder, warm-up, field
   cautions.
+- [plume_signatures.md](plume_signatures.md) — telling a leak from exhaust and
+  hot stops: a present / not-present table of every feature tried, with the
+  logged events as examples, and why the shape of the trace is no use.
 
 Elsewhere:
 
