@@ -74,3 +74,8 @@ docs/report/
 !archive/**/production/cpl.csv
 !archive/**/production/panel/bom.csv
 !archive/**/production/panel/cpl.csv
+
+# Cloud stack, portal and app (kept out of this repo)
+/app/
+/portal/
+/stack/
