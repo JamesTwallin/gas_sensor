@@ -1,6 +1,7 @@
 # GasSnifferBuddy privacy policy
 
-Last updated: 25 December 2026 (optional account and survey upload added)
+Last updated: 25 December 2026 (optional account and survey upload added;
+public map added)
 
 GasSnifferBuddy is the phone app for a home-built gas detector. It is published
 on the App Store and Google Play by Rebel Heat. This policy also covers the
@@ -63,6 +64,17 @@ If you do not set this, positions at your home are uploaded like any others.
   checked by the project before they appear to anyone else. Your email address
   is not shown to other users; a public survey carries the sensor's identifier
   and a random account number, which is the same on all of your surveys.
+- **A public survey also counts towards the public map**, which anyone can
+  see without signing in. That map does not show surveys. It shows the ground
+  that public surveys have covered, as 30 m squares with how many times each
+  was passed and on how many days, and the places the project has reviewed
+  and chosen to show, with the months they were seen in. It carries no
+  account or sensor identifier and no time of day, and the same information
+  can be downloaded from it as a file. Because the squares follow the roads a
+  survey took, someone who knows you drove a public survey could work out
+  where it went. Positions inside your hidden home area are not in it.
+- The project can withhold a public survey from the shared map and the public
+  map, for example if its readings look wrong. You still see it.
 
 You can change a survey between public and private on the map website. If you
 make a survey private, someone who had it open may be able to fetch it for a
@@ -76,6 +88,10 @@ date, because the research compares places over time. They are not sold, and
 are not shared with advertisers.
 
 ### The map website
+
+Without signing in, the map website shows the public map described above. It
+sends nothing about you to the project beyond the standard details of any web
+request.
 
 The map website signs you in with the same account and shows the surveys you
 are allowed to see. It keeps your sign-in in your browser's storage. It loads
