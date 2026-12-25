@@ -64,15 +64,14 @@ If you do not set this, positions at your home are uploaded like any others.
   checked by the project before they appear to anyone else. Your email address
   is not shown to other users; a public survey carries the sensor's identifier
   and a random account number, which is the same on all of your surveys.
-- **A public survey also counts towards the public map**, which anyone can
-  see without signing in. That map does not show surveys. It shows the ground
-  that public surveys have covered, as 30 m squares with how many times each
-  was passed, on how many days and the highest reading taken there, and the places where readings were
-  high, with the months they were seen in. It carries no
-  account or sensor identifier and no time of day, and the same information
-  can be downloaded from it as a file. Because the squares follow the roads a
-  survey took, someone who knows you drove a public survey could work out
-  where it went. Positions inside your hidden home area are not in it.
+- **A public survey is also shown on the public map**, which anyone can see
+  without signing in. That map shows each public survey's route and readings
+  and the day it was made, and the places where readings were high. It
+  carries no account or sensor identifier and no time of day, and the same
+  information can be downloaded from it as a file. Because the route follows
+  the roads you took, someone who knows you made a public survey on a given
+  day could work out which one is yours. Positions inside your hidden home
+  area are not in it.
 - The project can withhold a public survey from the shared map and the public
   map, for example if its readings look wrong. You still see it.
 
