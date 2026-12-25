@@ -67,8 +67,8 @@ If you do not set this, positions at your home are uploaded like any others.
 - **A public survey also counts towards the public map**, which anyone can
   see without signing in. That map does not show surveys. It shows the ground
   that public surveys have covered, as 30 m squares with how many times each
-  was passed, on how many days and the highest reading taken there, and the places the project has reviewed
-  and chosen to show, with the months they were seen in. It carries no
+  was passed, on how many days and the highest reading taken there, and the places where readings were
+  high, with the months they were seen in. It carries no
   account or sensor identifier and no time of day, and the same information
   can be downloaded from it as a file. Because the squares follow the roads a
   survey took, someone who knows you drove a public survey could work out
