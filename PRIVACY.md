@@ -75,6 +75,15 @@ If you do not set this, positions at your home are uploaded like any others.
 - The project can withhold a public survey from the shared map and the public
   map, for example if its readings look wrong. You still see it.
 
+You can crop a survey on the map website: cut off its start, its end or both.
+The part cut off is then left out of the map, for you and for everyone else,
+and out of the public map. Cropping hides that part; it does not delete it.
+The survey as you uploaded it is kept, the project team can still use all of
+it, and you can widen the crop or take it off later. As with making a survey
+private, someone who had it open may be able to fetch the uncropped version
+for a few more minutes, and a copy somebody already downloaded is not
+recalled.
+
 You can change a survey between public and private on the map website. If you
 make a survey private, someone who had it open may be able to fetch it for a
 few more minutes.
