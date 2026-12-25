@@ -1,47 +1,123 @@
 # GasSnifferBuddy privacy policy
 
-Last updated: 6 October 2026 (survey map added)
+Last updated: 25 December 2026 (optional account and survey upload added)
 
 GasSnifferBuddy is the phone app for a home-built gas detector. It is published
-on the App Store and Google Play by Rebel Heat.
+on the App Store and Google Play by Rebel Heat. This policy also covers the
+survey map website that uses the same account.
 
-**In short: the app does not collect, send or sell any of your data. Everything
-it records stays on your phone unless you choose to share it. The only thing it
-downloads is satellite imagery for the survey map.**
+**In short: without an account, everything the app records stays on your phone
+unless you choose to share it. If you create an account and turn on uploading,
+your surveys, including where each reading was taken, are sent to the project
+and used for methane research. The app has no advertising, analytics or
+tracking, and nothing is sold.**
 
-## What the app uses, and why
+## Without an account
+
+This is how the app works unless you create an account.
 
 | What | Why | Where it goes |
 |---|---|---|
 | **Bluetooth** | To connect to your gas sensor board and receive its readings. | Nowhere. Readings stay on your phone. |
-| **Your location** | To tag each reading with where it was taken, so a survey can be put on a map. It is only used while the app is open. | Saved in your survey files on your phone. Nowhere else. |
+| **Your location** | To tag each reading with where it was taken, so a survey can be put on a map. It is used while the app is open and, on Android, while a recording is running with the screen locked (a notification shows the whole time). | Saved in your survey files on your phone. Nowhere else. |
 | **Your local Wi-Fi network** (optional, off by default) | Only if you turn on "USB bridge via PC" in Settings, to receive readings from a sensor plugged into your own computer. | Between your phone and your own computer. Nothing goes to the internet. |
 | **The internet, for map images** | The Surveys screen shows your route over satellite imagery. The app downloads the picture tiles for the area on screen from Esri's World Imagery service. | Esri receives the standard details of any web request: your IP address and which map squares were asked for, which shows roughly where you are looking. No readings, survey files or account details are sent. Esri's privacy policy is at https://www.esri.com/en-us/privacy/overview |
 | **Storage on your phone** | To save your surveys as CSV files, and to remember your settings and sensor calibration. | Stays on your phone. |
 
+## With an account (optional)
+
+You can create an account in Settings to upload surveys to the project's
+survey map. Nothing in this section happens unless you do.
+
+### What is collected
+
+| What | Why |
+|---|---|
+| **Your email address and a password** | To create the account, to send you the code that confirms the address, and to sign you in. Sign-in is handled by Amazon's sign-in service (Amazon Cognito). |
+| **Your surveys** | Each uploaded reading holds the time on your phone, the GPS time, position, altitude and accuracy of the fix, the sensor's values and the approximate gas concentration worked out from them. Each survey also holds its start and end times, the sensor's identifier, the app version, and whether you chose public or private. |
+| **Standard web request details** | Amazon, which hosts the service, receives your IP address whenever the app or the map website contacts it, as with any web request. |
+
+While you are signed in with uploading on, a recording is uploaded in parts
+as you go, and the rest when you stop. A survey recorded earlier is uploaded
+only if you tap its Upload button.
+
+### Hiding your home
+
+A survey that starts or ends at home shows where you live. Before your first
+upload, stand at home and tap "I am at home now" in Settings. The app then
+keeps an area around it, off-centre and irregular in shape, on your phone
+only. Any reading taken inside that area is uploaded with no position, so the
+project never receives it. The area itself is never uploaded.
+
+If you do not set this, positions at your home are uploaded like any others.
+
+### Who can see an uploaded survey
+
+- **The project team sees and uses every uploaded survey, public or private,
+  for methane research.** The app says so where you create the account and
+  where you choose public or private.
+- **Private** (the default): besides the project team, only you see it on the
+  map.
+- **Public**: you are offering it to the shared map, where other signed-in
+  people can see its route, times and readings. Surveys from a new account are
+  checked by the project before they appear to anyone else. Your email address
+  is not shown to other users; a public survey carries the sensor's identifier
+  and a random account number, which is the same on all of your surveys.
+
+You can change a survey between public and private on the map website. If you
+make a survey private, someone who had it open may be able to fetch it for a
+few more minutes.
+
+### Where it is kept, and for how long
+
+Accounts and uploaded surveys are held by Rebel Heat on Amazon Web Services,
+in private, encrypted storage. Uploaded surveys are kept with no fixed end
+date, because the research compares places over time. They are not sold, and
+are not shared with advertisers.
+
+### The map website
+
+The map website signs you in with the same account and shows the surveys you
+are allowed to see. It keeps your sign-in in your browser's storage. It loads
+its satellite imagery from Esri, which receives your IP address and which map
+squares were asked for, as described above. It has no advertising, analytics
+or tracking.
+
 ## What the app does not do
 
-- It does not connect to the internet for anything except the map images above.
-- It has no accounts and no sign-in.
 - It has no advertising, analytics or tracking of any kind.
-- It does not share data with Rebel Heat or anyone else.
+- It does not sell your data.
+- Without an account, it does not connect to the internet for anything except
+  the map images.
+- It does not use your location when you are not recording or looking at the
+  app.
 
-## Sharing your surveys
+## Sharing your surveys yourself
 
 You can choose to share a survey file, for example by email or to a cloud
 drive, using your phone's normal share menu. A survey file contains the gas
-readings with their times and GPS positions. Once you share it, the app or
-service you send it to handles it under its own privacy policy.
+readings with their times and GPS positions, including any taken at home: the
+hidden-home area applies to uploads, not to the files on your phone. Once you
+share a file, the app or service you send it to handles it under its own
+privacy policy.
 
 ## Deleting your data
 
-You can delete any survey from the Surveys screen in the app. Uninstalling the
-app deletes all of its surveys, settings and calibration from your phone.
+**On your phone.** You can delete any survey from the Surveys screen in the
+app. Uninstalling the app deletes all of its surveys, settings and calibration
+from your phone.
+
+**Uploaded surveys and your account.** Deleting a survey from your phone, or
+uninstalling the app, does not delete what you have already uploaded. The app
+cannot yet delete an uploaded survey or an account. Ask using the contact
+below and it will be done by hand: you can ask for a copy of what is held
+about you, for a survey to be deleted, or for your account and everything
+uploaded from it to be deleted.
 
 ## Children
 
-The app does not knowingly collect any information from anyone, including
-children.
+The app is not aimed at children. Do not create an account if you are under
+16.
 
 ## Changes
 
@@ -51,4 +127,6 @@ with a new date at the top.
 ## Contact
 
 Questions about this policy can be raised at
-https://github.com/JamesTwallin/gas_sensor/issues
+https://github.com/JamesTwallin/gas_sensor/issues. That page is public: do not
+post your email address or a survey there. Say that you have a request about
+your data and you will be contacted privately.
