@@ -1,7 +1,6 @@
 # GasSnifferBuddy privacy policy
 
-Last updated: 25 December 2026 (optional account and survey upload added;
-public map added)
+Last updated: 26 December 2026 (wind lookup for uploaded surveys added)
 
 GasSnifferBuddy is the phone app for a home-built gas detector. It is published
 on the App Store and Google Play by Rebel Heat. This policy also covers the
@@ -94,6 +93,18 @@ Accounts and uploaded surveys are held by Rebel Heat on Amazon Web Services,
 in private, encrypted storage. Uploaded surveys are kept with no fixed end
 date, because the research compares places over time. They are not sold, and
 are not shared with advertisers.
+
+### The wind at the time of a survey
+
+To show which way the wind was blowing, the project looks up past wind for
+each uploaded survey, public or private, from a weather service, Open-Meteo.
+It is sent the approximate area, as a square about 10 km across, and the
+dates. It is not sent your route, any exact position or time, your account or
+anything that identifies you or your sensor. The request comes from the
+project's servers, not from your phone. Positions inside your hidden home area
+are not used. The wind is shown with the survey to signed-in people who can
+see it, and is not on the public map. Open-Meteo's terms and privacy policy
+are at https://open-meteo.com/en/terms
 
 ### The map website
 
