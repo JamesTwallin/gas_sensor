@@ -1,6 +1,6 @@
 # GasSnifferBuddy privacy policy
 
-Last updated: 26 December 2026 (wind lookup for uploaded surveys added)
+Last updated: 26 December 2026 (wind and sensor readings shown on the public map)
 
 GasSnifferBuddy is the phone app for a home-built gas detector. It is published
 on the App Store and Google Play by Rebel Heat. This policy also covers the
@@ -64,10 +64,13 @@ If you do not set this, positions at your home are uploaded like any others.
   is not shown to other users; a public survey carries the sensor's identifier
   and a random account number, which is the same on all of your surveys.
 - **A public survey is also shown on the public map**, which anyone can see
-  without signing in. That map shows each public survey's route and readings
-  and the day it was made, and the places where readings were high. It
-  carries no account or sensor identifier and no time of day, and the same
-  information can be downloaded from it as a file. Because the route follows
+  without signing in. That map shows each public survey's route, its sensor
+  readings along it with the temperature, humidity, airflow and speed, the
+  wind, the day it was made and how long it took, and the places where
+  readings were high. It carries no account or sensor identifier and does not
+  give the time of day, though someone could narrow that down by comparing the
+  weather shown with weather records. The same information can be downloaded
+  from it as files. Because the route follows
   the roads you took, someone who knows you made a public survey on a given
   day could work out which one is yours. Positions inside your hidden home
   area are not in it.
@@ -102,8 +105,8 @@ It is sent the approximate area, as a square about 10 km across, and the
 dates. It is not sent your route, any exact position or time, your account or
 anything that identifies you or your sensor. The request comes from the
 project's servers, not from your phone. Positions inside your hidden home area
-are not used. The wind is shown with the survey to signed-in people who can
-see it, and is not on the public map. Open-Meteo's terms and privacy policy
+are not used. The wind is shown with the survey to anyone who can see it,
+including on the public map, where it is rounded and given without the hour. Open-Meteo's terms and privacy policy
 are at https://open-meteo.com/en/terms
 
 ### The map website
