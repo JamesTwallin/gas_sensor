@@ -1,7 +1,8 @@
 # GasSnifferBuddy privacy policy
 
-Last updated: 27 December 2026 (the public map no longer shows how long a survey
-took)
+Last updated: 30 December 2026 (the app shows the map on its first screen,
+checks whether the survey service can be reached, and asks about your home
+before a survey is uploaded)
 
 GasSnifferBuddy is the phone app for a home-built gas detector. It is published
 on the App Store and Google Play by Rebel Heat. This policy also covers the
@@ -20,9 +21,11 @@ This is how the app works unless you create an account.
 | What | Why | Where it goes |
 |---|---|---|
 | **Bluetooth** | To connect to your gas sensor board and receive its readings. | Nowhere. Readings stay on your phone. |
-| **Your location** | To tag each reading with where it was taken, so a survey can be put on a map. It is used while the app is open and, on Android, while a recording is running with the screen locked (a notification shows the whole time). | Saved in your survey files on your phone. Nowhere else. |
+| **Your location** | To tag each reading with where it was taken, so a survey can be put on a map. It is used while the app is open, to show where you are on the map, and while a recording is running with the screen locked or another app in front (Android shows a notification the whole time, an iPhone its blue location indicator). | Saved in your survey files on your phone. Nowhere else. |
 | **Your local Wi-Fi network** (optional, off by default) | Only if you turn on "USB bridge via PC" in Settings, to receive readings from a sensor plugged into your own computer. | Between your phone and your own computer. Nothing goes to the internet. |
-| **The internet, for map images** | The Surveys screen shows your route over satellite imagery. The app downloads the picture tiles for the area on screen from Esri's World Imagery service. | Esri receives the standard details of any web request: your IP address and which map squares were asked for, which shows roughly where you are looking. No readings, survey files or account details are sent. Esri's privacy policy is at https://www.esri.com/en-us/privacy/overview |
+| **The internet, for map images** | The app shows where you are and your route over satellite imagery, on its first screen, when you open a survey and when you open Map. The app downloads the picture tiles for the area on screen from Esri's World Imagery service. | Esri receives the standard details of any web request: your IP address and which map squares were asked for, which shows roughly where you are looking. No readings, survey files or account details are sent. Esri's privacy policy is at https://www.esri.com/en-us/privacy/overview |
+| **The internet, for the public map** | Only if you open Map in the app. It downloads the project's public surveys, all of them at once, and keeps a copy on your phone for when you have no signal. | The project's website, hosted by Amazon, receives the standard details of any web request, such as your IP address. It is not told which part of the map you look at. No reading, position, account or sensor details are sent. |
+| **The internet, to check the connection** | To show whether the survey service can be reached. It asks when you open the app or tap Test again and, while you are signed in, about once a minute with the app open. | The project's service, hosted by Amazon, receives the standard details of any web request, such as your IP address. No reading, position, account or sensor details are sent. |
 | **Storage on your phone** | To save your surveys as CSV files, and to remember your settings and sensor calibration. | Stays on your phone. |
 
 ## With an account (optional)
@@ -34,23 +37,27 @@ survey map. Nothing in this section happens unless you do.
 
 | What | Why |
 |---|---|
-| **Your email address and a password** | To create the account, to send you the code that confirms the address, and to sign you in. Sign-in is handled by Amazon's sign-in service (Amazon Cognito). |
+| **Your email address, and a password if you choose to have one** | To create the account, to send you the codes that confirm the address and sign you in, and to sign you in. Sign-in is handled by Amazon's sign-in service (Amazon Cognito). |
 | **Your surveys** | Each uploaded reading holds the time on your phone, the GPS time, position, altitude and accuracy of the fix, the sensor's values and the approximate gas concentration worked out from them. Each survey also holds its start and end times, the sensor's identifier, the app version, and whether you chose public or private. |
 | **Standard web request details** | Amazon, which hosts the service, receives your IP address whenever the app or the map website contacts it, as with any web request. |
 
-While you are signed in with uploading on, a recording is uploaded in parts
-as you go, and the rest when you stop. A survey recorded earlier is uploaded
-only if you tap its Upload button.
+While you are signed in with uploading on, your recordings are uploaded. If you
+have not hidden your home, nothing of a survey is sent until you have answered
+whether it passed your home. If you have, it is uploaded in parts as you go, and
+the rest when you stop. A survey recorded earlier is uploaded only if you ask
+for it.
 
 ### Hiding your home
 
-A survey that starts or ends at home shows where you live. Before your first
-upload, stand at home and tap "I am at home now" in Settings. The app then
-keeps an area around it, off-centre and irregular in shape, on your phone
+A survey that starts or ends at home shows where you live. Until you have
+hidden your home, the app asks about each survey before it is uploaded, and can
+hide its start or its end. Or stand at home and turn on "Hide my home" in
+Settings. The app then keeps an area around it, off-centre and irregular in shape, on your phone
 only. Any reading taken inside that area is uploaded with no position, so the
 project never receives it. The area itself is never uploaded.
 
-If you do not set this, positions at your home are uploaded like any others.
+The area then applies to every later upload. If you answer that a survey did not
+pass your home, its positions are uploaded as they are.
 
 ### Who can see an uploaded survey
 
@@ -126,7 +133,7 @@ or tracking.
 - It has no advertising, analytics or tracking of any kind.
 - It does not sell your data.
 - Without an account, it does not connect to the internet for anything except
-  the map images.
+  the map images and checking whether the survey service can be reached.
 - It does not use your location when you are not recording or looking at the
   app.
 
