@@ -1,8 +1,7 @@
 # GasSnifferBuddy privacy policy
 
-Last updated: 30 December 2026 (the app shows the map on its first screen,
-checks whether the survey service can be reached, and asks about your home
-before a survey is uploaded)
+Last updated: 31 December 2026 (the public map now downloads the detail only for
+the area on screen, so the website is asked for that area)
 
 GasSnifferBuddy is the phone app for a home-built gas detector. It is published
 on the App Store and Google Play by Rebel Heat. This policy also covers the
@@ -24,7 +23,7 @@ This is how the app works unless you create an account.
 | **Your location** | To tag each reading with where it was taken, so a survey can be put on a map. It is used while the app is open, to show where you are on the map, and while a recording is running with the screen locked or another app in front (Android shows a notification the whole time, an iPhone its blue location indicator). | Saved in your survey files on your phone. Nowhere else. |
 | **Your local Wi-Fi network** (optional, off by default) | Only if you turn on "USB bridge via PC" in Settings, to receive readings from a sensor plugged into your own computer. | Between your phone and your own computer. Nothing goes to the internet. |
 | **The internet, for map images** | The app shows where you are and your route over satellite imagery, on its first screen, when you open a survey and when you open Map. The app downloads the picture tiles for the area on screen from Esri's World Imagery service. | Esri receives the standard details of any web request: your IP address and which map squares were asked for, which shows roughly where you are looking. No readings, survey files or account details are sent. Esri's privacy policy is at https://www.esri.com/en-us/privacy/overview |
-| **The internet, for the public map** | Only if you open Map in the app. It downloads the project's public surveys, all of them at once, and keeps a copy on your phone for when you have no signal. | The project's website, hosted by Amazon, receives the standard details of any web request, such as your IP address. It is not told which part of the map you look at. No reading, position, account or sensor details are sent. |
+| **The internet, for the public map** | Only if you open Map in the app. It downloads an outline of all the project's public surveys, and keeps a copy on your phone for when you have no signal. As you zoom in it downloads the detail for the area on screen, and when you open a survey, that survey's readings. | The project's website, hosted by Amazon, receives the standard details of any web request, such as your IP address, and which map squares and surveys were asked for, which shows roughly where you are looking. No reading, position, account or sensor details are sent. |
 | **The internet, to check the connection** | To show whether the survey service can be reached. It asks when you open the app or tap Test again and, while you are signed in, about once a minute with the app open. | The project's service, hosted by Amazon, receives the standard details of any web request, such as your IP address. No reading, position, account or sensor details are sent. |
 | **Storage on your phone** | To save your surveys as CSV files, and to remember your settings and sensor calibration. | Stays on your phone. |
 
@@ -120,7 +119,8 @@ are at https://open-meteo.com/en/terms
 
 Without signing in, the map website shows the public map described above. It
 sends nothing about you to the project beyond the standard details of any web
-request.
+request, and which map squares and surveys were asked for, which shows roughly
+where you are looking.
 
 The map website signs you in with the same account and shows the surveys you
 are allowed to see. It keeps your sign-in in your browser's storage. It loads
@@ -133,7 +133,7 @@ or tracking.
 - It has no advertising, analytics or tracking of any kind.
 - It does not sell your data.
 - Without an account, it does not connect to the internet for anything except
-  the map images and checking whether the survey service can be reached.
+  the map images, the public map and checking whether the survey service can be reached.
 - It does not use your location when you are not recording or looking at the
   app.
 
