@@ -1,7 +1,8 @@
 # GasSnifferBuddy privacy policy
 
-Last updated: 31 December 2026 (the public map now downloads the detail only for
-the area on screen, so the website is asked for that area)
+Last updated: 1 January 2027 (you can now delete your account and your private
+surveys in the app or on the map website; surveys you made public are taken off
+the maps and kept)
 
 GasSnifferBuddy is the phone app for a home-built gas detector. It is published
 on the App Store and Google Play by Rebel Heat. This policy also covers the
@@ -153,11 +154,32 @@ app. Uninstalling the app deletes all of its surveys, settings and calibration
 from your phone.
 
 **Uploaded surveys and your account.** Deleting a survey from your phone, or
-uninstalling the app, does not delete what you have already uploaded. The app
-cannot yet delete an uploaded survey or an account. Ask using the contact
-below and it will be done by hand: you can ask for a copy of what is held
-about you, for a survey to be deleted, or for your account and everything
-uploaded from it to be deleted.
+uninstalling the app, does not delete what you have already uploaded.
+
+To delete your account, sign in and tap "Delete account": in the app, under
+"Phone to cloud", or on the map website, under "Account". This deletes your
+account, your email address and every survey you have set to private. It cannot
+be undone. You are signed out at once, and the surveys are normally gone within
+minutes; anything another phone was still sending is dealt with within two
+hours. Surveys saved on your phone stay there until you delete them.
+
+**Surveys you made public are kept.** They are taken off the shared map and the
+public map, so other people no longer see them, but the project keeps them for
+its methane research, which compares the same places over time. It relies on its
+legitimate interest in that research. They are kept under a random account
+number, without your email address, and include the route, readings and times.
+If you had cropped one, the part you cut off is deleted. You can object, and ask
+for them to be deleted, using the contact below. Say so before you delete your
+account if you can: afterwards there is no email address to find them by.
+
+Two more things are outside this. If the project ever withheld one of your surveys
+from the map, its record of that decision is kept: it has the survey's name,
+which is usually the date and time it started, a random account number and a
+note of the reason, but not your email address or any position. And a copy that
+somebody already downloaded from the public map is not recalled.
+
+The app cannot yet delete a single uploaded survey. You can ask for that, or
+for a copy of what is held about you, using the contact below.
 
 ## Children
 
